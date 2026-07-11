@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "305092311662",
+    "project_id": "brahmanda-e737a",
+    "storage_bucket": "brahmanda-e737a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:305092311662:android:cf08419b0e23661298447f",
+        "android_client_info": {
+          "package_name": "com.brahmanda"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "305092311662-3ivag67egdop8441v612uu8kr4cnas3c.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.brahmanda",
+            "certificate_hash": "77c40d424f420a78a664c5d6c98ee74bc5401c08"
+          }
+        },
+        {
+          "client_id": "305092311662-mp5hg45pdom16tv0t7rvvujn24980a8u.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.brahmanda",
+            "certificate_hash": "f671765d24c3bd56c5007743ca814052b6334143"
+          }
+        },
+        {
+          "client_id": "305092311662-jg27s64tihan9fejbtrbnfk8nma9e9kf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD7xL8H0hd-C7N0QNlDZg6wQBqtKDuUxUg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "305092311662-jg27s64tihan9fejbtrbnfk8nma9e9kf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

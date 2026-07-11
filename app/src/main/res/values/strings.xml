@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Ananta Brahamanda</string>
+    <string name="admob_app_id">ca-app-pub-9218012224365288~4538252984</string>
+
+    <string name="default_web_client_id">305092311662-jg27s64tihan9fejbtrbnfk8nma9e9kf.apps.googleusercontent.com</string>
+
+    <string name="login_welcome_title">Ananta Brahamanda</string>
+    <string name="login_welcome_subtitle">Gateway to Ancient Wisdom</string>
+    <string name="login_button_text">Continue with Google</string>
+    <string name="login_footer_text">Begin your journey</string>
+    <string name="login_connecting">Connecting to Cosmos...</string>
+</resources>
