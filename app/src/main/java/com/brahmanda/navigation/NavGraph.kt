@@ -32,6 +32,7 @@ import com.brahmanda.ui.screens.deities.VishnuDevScreen
 import com.brahmanda.ui.screens.deities.WorshipScreen
 import com.brahmanda.ui.screens.destruction.MahapralayaScreen
 import com.brahmanda.ui.screens.dhyan.DhyanScreen
+import com.brahmanda.ui.screens.earth.EarthScreen
 import com.brahmanda.ui.screens.eternalgod.EternalGodScreen
 import com.brahmanda.ui.screens.genealogy.GenealogyScreen
 import com.brahmanda.ui.screens.hell.NarakScreen
@@ -41,6 +42,7 @@ import com.brahmanda.ui.screens.loka.LokaScreen
 import com.brahmanda.ui.screens.mantra.MantraRepository.MantraScreen
 import com.brahmanda.ui.screens.manvantara.ManvantaraScreen
 import com.brahmanda.ui.screens.patal.PatalLokaScreen
+import com.brahmanda.ui.screens.planets.PlanetsScreen
 import com.brahmanda.ui.screens.quiz.QuizScreen
 import com.brahmanda.ui.screens.books.SanatanBooksScreen
 import com.brahmanda.ui.screens.kalchakra.KalaChakraScreen
@@ -72,7 +74,9 @@ enum class AppRoute(val route: String) {
     DESTRUCTION("destruction_screen"),
     WORSHIP("worship_screen"),
     MANTRA("mantra_screen"),
-    ETERNAL_GOD("eternal_god_screen")
+    ETERNAL_GOD("eternal_god_screen"),
+    EARTH("earth_screen"),
+    PLANETS("planets_screen")
 }
 
 data class BottomNavItem(val title: String, val icon: ImageVector, val route: String)
@@ -134,7 +138,6 @@ fun BrahmandaBottomBar(navController: NavController, currentRoute: String?) {
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun AppNavGraph(navController: NavHostController, modifier: Modifier = Modifier) {
-    // Firebase auth has been removed. Home is always the start destination.
     val startDestination = AppRoute.HOME.route
 
     NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
@@ -154,15 +157,19 @@ fun AppNavGraph(navController: NavHostController, modifier: Modifier = Modifier)
         composable(AppRoute.BRAHMA_DEV.route) { BrahmaDevScreen() }
         composable(AppRoute.VISHNU_DEV.route) { VishnuDevScreen() }
         composable(AppRoute.SHIV_DEV.route) { ShivDevScreen() }
-        composable(AppRoute.DEVA_SUR_DANAVA.route) { GenealogyScreen() }
+        composable(AppRoute.DEVA_SUR_DANAVA.route) { GenealogyScreen(onBackClick = { navController.popBackStack() }) }
         composable(AppRoute.KALPA.route) { KalpaScreen() }
         composable(AppRoute.LOKA.route) { LokaScreen(onBackPress = { navController.popBackStack() }) }
         composable(AppRoute.SWARGA_LOKA.route) { SwargaMainScreen(navController) }
 
         composable(AppRoute.MANVANTARA.route) { ManvantaraScreen() }
-        composable(AppRoute.PATAL_LOKA.route) { PatalLokaScreen() }
+        composable(AppRoute.PATAL_LOKA.route) { PatalLokaScreen(navController) }
         composable(AppRoute.NARAKA_LOKA.route) { NarakScreen() }
         composable(AppRoute.CREATION.route) { CreationScreen(onBackPress = { navController.popBackStack() }) }
         composable(AppRoute.DESTRUCTION.route) { MahapralayaScreen(onBackPress = { navController.popBackStack() }) }
+
+        // NEW SCREENS ADDED HERE
+        composable(AppRoute.EARTH.route) { EarthScreen() }
+        composable(AppRoute.PLANETS.route) { PlanetsScreen(onBackClick = { navController.popBackStack() }) }
     }
 }

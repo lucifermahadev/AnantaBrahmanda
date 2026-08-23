@@ -3,9 +3,9 @@ package com.brahmanda.ui.screens.destruction
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,28 +20,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.brahmanda.R
 
 // ====================================================================
-// 1. THEME & COLORS
+// 1. THEME & COLORS (System Theme Aware)
 // ====================================================================
 
-private object DestructionColors {
-    val WhiteBackground = Color(0xFFFFFFFF)
-    val OffWhite = Color(0xFFFAFAFA)
-    val DeepRed = Color(0xFFB71C1C)         // Rudra / Fire
-    val EmberOrange = Color(0xFFE65100)     // Samvartaka Suns
-    val AshGrey = Color(0xFF616161)         // Bhasma
-    val OceanBlue = Color(0xFF0D47A1)       // Ekarnava Ocean
-    val CosmicBlack = Color(0xFF121212)     // Black Hole / Void
-    val TextDark = Color(0xFF212121)
-    val TextLight = Color(0xFF757575)
-    val GoldTruth = Color(0xFFF9A825)
+data class DestructionThemeColors(
+    val background: Color,
+    val cardBackground: Color,
+    val textMain: Color,
+    val textSecondary: Color,
+    val divider: Color,
+    val deepRed: Color = Color(0xFFB71C1C),
+    val emberOrange: Color = Color(0xFFE65100),
+    val ashGrey: Color = Color(0xFF757575),
+    val oceanBlue: Color = Color(0xFF0D47A1),
+    val cosmicBlack: Color = Color(0xFF121212),
+    val goldTruth: Color = Color(0xFFF9A825)
+)
+
+@Composable
+fun getDestructionColors(): DestructionThemeColors {
+    val isDark = isSystemInDarkTheme()
+    return DestructionThemeColors(
+        background = if (isDark) Color(0xFF121212) else Color(0xFFFFFFFF),
+        cardBackground = if (isDark) Color(0xFF1E1E1E) else Color(0xFFFAFAFA),
+        textMain = if (isDark) Color(0xFFE0E0E0) else Color(0xFF212121),
+        textSecondary = if (isDark) Color(0xFFAAAAAA) else Color(0xFF757575),
+        divider = if (isDark) Color(0xFF333333) else Color.LightGray.copy(0.5f),
+        oceanBlue = if (isDark) Color(0xFF64B5F6) else Color(0xFF0D47A1),
+        deepRed = if (isDark) Color(0xFFE57373) else Color(0xFFB71C1C)
+    )
 }
 
 // ====================================================================
@@ -52,7 +64,7 @@ data class DestructionInfo(
     val titleEn: String, val titleHi: String,
     val descEn: String, val descHi: String,
     val icon: ImageVector,
-    val accentColor: Color
+    val accentColor: (DestructionThemeColors) -> Color
 )
 
 data class PralayaType(
@@ -62,114 +74,157 @@ data class PralayaType(
     val descriptionEn: String, val descriptionHi: String
 )
 
+enum class ScienceStatus(val label: String, val color: Color) {
+    ESTABLISHED("Strongly Established", Color(0xFF43A047)),
+    INFERENCE("Strong Inference", Color(0xFFFDD835)),
+    HYPOTHETICAL("Hypothetical", Color(0xFFE53935)),
+    CLARIFICATION("Cosmic Analogy / Clarification", Color(0xFF8E24AA))
+}
+
 data class ScientificParallel(
     val concept: String,
-    val physicsTerm: String,
+    val status: ScienceStatus,
     val explanationEn: String,
     val explanationHi: String
+)
+
+data class TimelineEvent(
+    val event: String,
+    val isFinal: Boolean = false
 )
 
 // ====================================================================
 // 3. ENCYCLOPEDIC DATA REPOSITORY
 // ====================================================================
 
-// --- A. Core Concept ---
 private val coreConcept = DestructionInfo(
     "Meaning of Mahapralaya", "महाप्रलय का अर्थ",
     "Pralaya comes from 'Pra' (Complete) and 'Laya' (Dissolution). It is not permanent destruction but a rhythmic pause (Cosmic Sleep) in the eternal cycle of existence, where the manifest universe merges back into the unmanifest Prakriti.",
     "प्रलय शब्द 'प्र' (पूर्ण) और 'लय' (विलीन) से बना है। यह स्थायी विनाश नहीं है, बल्कि अस्तित्व के अनंत चक्र में एक लयबद्ध विराम (ब्रह्मांडीय निद्रा) है, जहाँ व्यक्त ब्रह्मांड वापस अव्यक्त प्रकृति में समा जाता है।",
     Icons.Default.Dangerous,
-    DestructionColors.DeepRed
+    { it.deepRed }
 )
 
-// --- B. The 4 Types of Destruction ---
+private val jivaConcept = DestructionInfo(
+    "Jīva During Pralaya", "प्रलय के दौरान जीव",
+    "The cosmic dissolution does not represent the annihilation of the individual self (Jīva). In the non-liberated condition, karmic continuity remains relevant to subsequent manifestation. Ātyantika Pralaya, by contrast, is liberation from saṃsāra.",
+    "लौकिक प्रलय व्यक्तिगत आत्मा (जीव) का विनाश नहीं है। अमुक्त अवस्था में, कर्मों की निरंतरता अगली सृष्टि के लिए प्रासंगिक रहती है। इसके विपरीत, आत्यन्तिक प्रलय संसार से पूर्ण मुक्ति है।",
+    Icons.Default.SelfImprovement,
+    { it.goldTruth }
+)
+
 private val pralayaTypes = listOf(
     PralayaType(
-        "Nitya Pralaya", "नित्य प्रलय (निरंतर)",
-        "Every Micro-Second", "Atomic Flux & Death",
-        "Continuous destruction happening at every moment. Cells die, thoughts dissolve, and atoms flux continuously. Creation and destruction are simultaneous in the 'Now'. Every night when we sleep, we enter a micro-pralaya.",
-        "यह हर पल होने वाला निरंतर विनाश है। कोशिकाएं मरती हैं, विचार विलीन होते हैं और परमाणु लगातार बदलते हैं। यह सिद्ध करता है कि 'सृष्टि' और 'विनाश' वर्तमान में एक साथ हो रहे हैं। हर रात हमारी नींद एक सूक्ष्म-प्रलय है।"
+        "Nitya Pralaya", "नित्य प्रलय",
+        "Continuous Dissolution", "Perpetual Disappearance",
+        "The continual dissolution of beings: those that are born eventually perish. The Viṣṇu Purāṇa describes this as the perpetual disappearance of all that is born.",
+        "प्राणियों का निरंतर विघटन: जो जन्म लेते हैं वे अंततः नष्ट हो जाते हैं। विष्णु पुराण इसे जन्म लेने वाली सभी चीजों के निरंतर गायब होने के रूप में वर्णित करता है।"
     ),
     PralayaType(
         "Naimittika Pralaya", "नैमित्तिक प्रलय",
-        "End of Brahma's Day", "Fire & Flood (Kalpagni)",
-        "Occurs every 4.32 Billion years (One Kalpa). The three planetary systems (Bhuh, Bhuvah, Svah) are burnt to ashes by the 7 Samvartaka Suns, followed by torrential rains forming the Cosmic Ocean (Ekarnava). Lord Brahma sleeps, and life remains dormant.",
-        "हर 4.32 अरब वर्षों (एक कल्प) में होता है। 7 संवर्तक सूर्यों द्वारा तीनों लोक जलकर राख हो जाते हैं, जिसके बाद मूसलाधार बारिश से ब्रह्मांडीय सागर (एकार्णव) बनता है। ब्रह्मा सो जाते हैं, और जीवन सुप्त रहता है।"
+        "End of Brahmā's Day", "Fire, Wind & Flood",
+        "Occurs at the end of Brahmā's day. Some Purāṇic descriptions portray multiple blazing Suns and an immense cosmic fire during dissolution. The Bhāgavata Purāṇa explicitly describes Nārāyaṇa lying on Ananta during the Naimittika dissolution and absorbing the universe including Brahmā.",
+        "यह ब्रह्मा के दिन के अंत में होता है। कुछ पुराणों में विघटन के दौरान कई तपते सूर्यों और विशाल ब्रह्मांडीय अग्नि का वर्णन है। भागवत पुराण स्पष्ट रूप से नारायण का नैमित्तिक प्रलय के दौरान अनंत पर शयन करने और ब्रह्मा सहित ब्रह्मांड को समाहित करने का वर्णन करता है।"
     ),
     PralayaType(
-        "Prakritika Pralaya", "प्राकृत प्रलय (महाप्रलय)",
-        "End of Brahma's Life", "Elemental Involution",
-        "After 100 Cosmic Years (311.04 Trillion human years), Lord Brahma’s lifespan ends, and he merges back into Maha-Vishnu. The universe dissolves in reverse order (Involution): Earth dissolves into Water, Water is absorbed by Fire, Fire merges into Air, Air into Space. Space dissolves into Ego (Ahamkara), Ego into Cosmic Intelligence (Mahat), and Mahat back into Unmanifest Nature (Mula Prakriti). Finally, all rests in the supreme consciousness of Vishnu until the next cycle.",
-        "100 दिव्य वर्षों (311.04 खरब मानव वर्ष) के बाद, ब्रह्मा जी का जीवनकाल समाप्त हो जाता है और वे महा-विष्णु में विलीन हो जाते हैं। ब्रह्मांड उल्टे क्रम में घुल जाता है: पृथ्वी जल में, जल अग्नि में, अग्नि वायु में, वायु आकाश में विलीन हो जाती है। आकाश अहंकार में, अहंकार महत में और महत अव्यक्त प्रकृति (मूल प्रकृति) में समा जाता है। अंततः अगले चक्र तक सब कुछ भगवान विष्णु में विश्राम करता है।"
+        "Prākṛtika Pralaya", "प्राकृत प्रलय (महाप्रलय)",
+        "End of Brahmā's Lifespan", "Elemental Involution",
+        "Occurs after the completion of Brahmā's two parārdhas. The universe dissolves into its underlying principles. Earth loses its distinguishing quality of fragrance, after which it becomes unmanifest. The Bhāgavata Purāṇa gives a detailed dissolution sequence involving the mahābhūtas, tanmātras, ahaṅkāra, mahat, and Prakṛti.",
+        "ब्रह्मा के परार्ध पूरे होने के बाद होता है। ब्रह्मांड अपने मूल सिद्धांतों में विलीन हो जाता है। पृथ्वी अपनी विशिष्ट गंध खो देती है, जिसके बाद वह अव्यक्त हो जाती है। भागवत पुराण महाभूतों, तन्मात्राओं, अहंकार, महत और प्रकृति से जुड़े विस्तृत विलय क्रम का वर्णन करता है।"
     ),
     PralayaType(
-        "Atyantika Pralaya", "आत्यन्तिक प्रलय (मोक्ष)",
-        "Moment of Realization", "Spiritual Liberation",
-        "The ultimate and permanent destruction of the 'False Ego' (Ahamkara) and ignorance (Avidya). When an individual soul realizes its true divine nature, the material universe ceases to exist as a bondage for that soul. They attain Moksha.",
-        "'मिथ्या अहंकार' और अज्ञान (अविद्या) का अंतिम और स्थायी विनाश। जब कोई आत्मा अपने सच्चे दिव्य स्वभाव को जान लेती है, तो भौतिक संसार का बंधन हमेशा के लिए समाप्त हो जाता है और वे मोक्ष प्राप्त करते हैं।"
+        "Ātyantika Pralaya", "आत्यन्तिक प्रलय",
+        "Spiritual Realization", "Liberation (Moksha)",
+        "Ātyantika Pralaya is the complete cessation of saṃsāric bondage through spiritual realization. It concerns liberation rather than the physical destruction of the universe. The Viṣṇu Purāṇa describes this as resulting from spiritual knowledge, with the liberated person no longer returning.",
+        "आत्यन्तिक प्रलय आध्यात्मिक बोध के माध्यम से सांसारिक बंधन की पूर्ण समाप्ति है। यह ब्रह्मांड के भौतिक विनाश के बजाय मुक्ति से संबंधित है। विष्णु पुराण इसे आध्यात्मिक ज्ञान के परिणाम के रूप में वर्णित करता है।"
     )
 )
 
-// --- C. SHIVA & DEITIES ROLE ---
 private val deitiesRole = listOf(
     DestructionInfo(
-        "Shiva: The Transformer", "शिव: महाकाल",
-        "Lord Shiva is the 'Laya-Karaka' (Agent of Dissolution). He destroys out of sheer compassion to grant rest to tired, entangled souls trapped in the material web. He smears 'Bhasma' (Ash) on his body to signify that all material forms eventually reduce to ash.",
-        "भगवान शिव 'लय-कारक' हैं। वे भौतिक जाल में फंसी थकी हुई आत्माओं को विश्राम देने के लिए करुणावश विनाश करते हैं। वे अपने शरीर पर 'भस्म' लगाते हैं, जो यह दर्शाता है कि अंततः सभी भौतिक रूप राख में बदल जाते हैं।",
-        Icons.Default.Person, DestructionColors.AshGrey
+        "Rudra / Śiva: Dissolution", "रुद्र / शिव: विलय",
+        "In Hindu traditions, Rudra/Śiva is strongly associated with dissolution and transformation. The exact theological role and descriptions differ among texts and traditions. The concept should not be translated into literal modern physics such as gravitational or atomic destruction.",
+        "हिंदू परंपराओं में, रुद्र/शिव का विलय और परिवर्तन से गहरा संबंध है। सटीक भूमिका और विवरण ग्रंथों में भिन्न होते हैं। इस अवधारणा को गुरुत्वाकर्षण या परमाणु विनाश जैसी आधुनिक भौतिकी में अनुवादित नहीं किया जाना चाहिए।",
+        Icons.Default.Person, { it.ashGrey }
     ),
     DestructionInfo(
-        "The Third Eye (Kalagni)", "तीसरा नेत्र (कालाग्नि)",
-        "When universal destruction begins, Shiva opens His Third Eye, unleashing 'Kalagni' (The Fire of Time). This cosmic fire instantaneously vaporizes the oceans, shatters planets, and burns the entire material manifestation into subatomic ash.",
-        "जब विनाश शुरू होता है, तो शिव अपना तीसरा नेत्र खोलते हैं, जिससे 'कालाग्नि' (समय की अग्नि) निकलती है। यह लौकिक अग्नि महासागरों को वाष्पित कर देती है, ग्रहों को चकनाचूर कर देती है और पूरे संसार को जलाकर राख कर देती है।",
-        Icons.Default.Visibility, DestructionColors.EmberOrange
-    ),
-    DestructionInfo(
-        "Rudra Tandava", "रुद्र तांडव",
-        "Shiva performs the terrifying 'Mahatandava' (Dance of Destruction). The furious rhythm of his feet shatters the gravitational and atomic bonds of galaxies, collapsing stars and pulling kinetic energy back into the static void.",
-        "शिव भयानक 'महातांडव' करते हैं। उनके पैरों की उग्र लय आकाशगंगाओं के गुरुत्वाकर्षण और परमाणु बंधनों को तोड़ देती है, तारों को नष्ट कर देती है और ऊर्जा को वापस शून्य में खींच लेती है।",
-        Icons.Default.Cyclone, DestructionColors.DeepRed
-    ),
-    DestructionInfo(
-        "Maha-Vishnu: The Ultimate Void", "महा-विष्णु: परम आश्रय",
-        "At the absolute end (Prakritika Pralaya), Maha-Vishnu inhales. Countless universes, which were exhaled from His pores during creation, are sucked back into His colossal cosmic body, returning the cosmos to a state of singularity.",
-        "पूर्ण अंत (प्राकृत प्रलय) में, महा-विष्णु श्वास अंदर लेते हैं। अनगिनत ब्रह्मांड, जो सृष्टि के दौरान उनके रोमछिद्रों से बाहर निकले थे, वापस उनके लौकिक शरीर में खिंच जाते हैं, जिससे ब्रह्मांड वापस विलक्षणता (Singularity) की स्थिति में आ जाता है।",
-        Icons.Default.AllInclusive, DestructionColors.CosmicBlack
+        "Mahā-Viṣṇu: Unmanifest Causal Condition", "महा-विष्णु: अव्यक्त कारण स्थिति",
+        "In Vaiṣṇava cosmology, the manifested universes ultimately return to their unmanifest causal condition under the Supreme Lord. The cosmic imagery describes universes emanating from and returning to the Supreme without equating this to modern concepts like a black-hole singularity.",
+        "वैष्णव ब्रह्मांड विज्ञान में, प्रकट ब्रह्मांड अंततः परमेश्वर के अधीन अपनी अव्यक्त कारण स्थिति में लौट आते हैं। लौकिक कल्पना ब्रह्मांडों के भगवान से उत्पन्न होने और उनमें लौटने का वर्णन करती है, इसे विलक्षणता (singularity) जैसी आधुनिक अवधारणाओं से नहीं जोड़ा जाना चाहिए।",
+        Icons.Default.AllInclusive, { it.cosmicBlack }
     )
 )
 
-// --- D. SCIENTIFIC PARALLELS (SPACE & ASTRONOMY) ---
 private val scienceList = listOf(
     ScientificParallel(
-        "Supernova Explosion", "सुपरनोवा (तारे का विस्फोट)",
-        "The explosive death of a massive star. It releases immense energy and scatters heavy elements back into the universe to form new planets and life, perfectly mirroring the cycle of Srishti (Creation) arising from Pralaya (Destruction).",
-        "एक विशाल तारे की विस्फोटक मृत्यु। यह अपार ऊर्जा छोड़ता है और नए ग्रहों और जीवन को बनाने के लिए ब्रह्मांड में भारी तत्वों को वापस बिखेरता है, जो प्रलय से सृष्टि के चक्र को पूरी तरह से दर्शाता है।"
+        "Age & Expansion of the Universe", ScienceStatus.ESTABLISHED,
+        "The universe is approximately 13.8 billion years old and has been expanding since its early hot, dense state. Space itself is expanding on cosmological scales. Cosmic microwave background radiation exists.",
+        "ब्रह्मांड लगभग 13.8 अरब वर्ष पुराना है और अंतरिक्ष का लगातार विस्तार हो रहा है।"
     ),
     ScientificParallel(
-        "Black Hole & Singularity", "ब्लैक होल और विलक्षणता",
-        "When a massive star completely collapses under its own gravity, it forms a Black Hole. At its core lies the 'Singularity'—a point of infinite density where all laws of physics, space, and time break down. This is the exact scientific equivalent of absolute 'Laya' (dissolution into the unmanifest).",
-        "जब एक विशाल तारा अपने ही गुरुत्वाकर्षण के कारण पूरी तरह से ढह जाता है, तो वह ब्लैक होल बनाता है। इसके केंद्र में 'विलक्षणता' (Singularity) होती है - अनंत घनत्व का एक बिंदु जहाँ भौतिकी, समय और अंतरिक्ष के सभी नियम टूट जाते हैं। यह 'लय' (अव्यक्त में विलीन होना) का सटीक वैज्ञानिक रूप है।"
+        "Future of the Sun", ScienceStatus.ESTABLISHED,
+        "In roughly 5 billion years, the Sun is expected to expand into a red giant. Earth's future will be severely affected. This is the future of our solar system, not the end of the universe.",
+        "लगभग 5 अरब वर्षों में, सूर्य एक लाल दानव (Red Giant) बन जाएगा, जो पृथ्वी को प्रभावित करेगा। यह सौर मंडल का भविष्य है, संपूर्ण ब्रह्मांड का अंत नहीं।"
     ),
     ScientificParallel(
-        "Neutron Star", "न्यूट्रॉन तारा",
-        "After a star explodes, its core can collapse into a Neutron Star. It is so dense that a single sugar-cube-sized piece weighs billions of tons. It represents the extreme concentration and crushing of physical matter before ultimate annihilation.",
-        "तारे के विस्फोट के बाद, उसका कोर न्यूट्रॉन तारे में बदल सकता है। यह इतना सघन होता है कि चीनी के टुकड़े के बराबर आकार का वजन अरबों टन होता है। यह अंतिम विनाश से पहले भौतिक पदार्थ के अत्यधिक संकुचन का प्रतिनिधित्व करता है।"
+        "Black Holes", ScienceStatus.CLARIFICATION,
+        "Regions of spacetime from which light cannot escape. They are astrophysical objects formed from collapsing stars and are not scientifically equivalent to Hindu Pralaya.",
+        "अंतरिक्ष के ऐसे क्षेत्र जहां से प्रकाश नहीं बच सकता। ये खगोलीय पिंड हैं और हिंदू प्रलय के वैज्ञानिक समकक्ष नहीं हैं।"
     ),
     ScientificParallel(
-        "Samvartaka Suns & Red Giants", "संवर्तक सूर्य / लाल दानव तारा",
-        "Hindu texts state that 7 blazing suns will burn the Earth. Scientifically, our Sun will eventually expand into a 'Red Giant', becoming massively huge and hot enough to literally engulf and vaporize Mercury, Venus, and Earth.",
-        "शास्त्रों में कहा गया है कि 7 तपते सूर्य पृथ्वी को जला देंगे। वैज्ञानिक रूप से, हमारा सूर्य अंततः एक 'लाल दानव' (Red Giant) में विस्तारित होगा, जो इतना विशाल और गर्म हो जाएगा कि वह बुध, शुक्र और पृथ्वी को निगल कर वाष्पित कर देगा।"
+        "Neutron Stars", ScienceStatus.CLARIFICATION,
+        "Extremely dense stellar remnants. They demonstrate the extreme states matter can reach under gravity, but they have no established connection to the ultimate fate of the universe.",
+        "अत्यंत सघन तारे के अवशेष, जिनका ब्रह्मांड के अंतिम भाग्य से कोई स्थापित संबंध नहीं है।"
     ),
     ScientificParallel(
-        "The Big Crunch", "महा-संकुचन (Big Crunch)",
-        "A cosmological theory for the end of the universe where the expansion of space reverses. Gravity pulls all galaxies, stars, and planets back into a single, infinitely dense point. This perfectly mirrors the 'Prakritika Pralaya' where the universe shrinks back into Maha-Vishnu.",
-        "ब्रह्मांड के अंत के लिए एक ब्रह्माण्ड संबंधी सिद्धांत जहां अंतरिक्ष का विस्तार उल्टा हो जाता है। गुरुत्वाकर्षण सभी आकाशगंगाओं, तारों और ग्रहों को वापस एक ही अनंत सघन बिंदु में खींच लेता है। यह 'प्राकृत प्रलय' को पूरी तरह से दर्शाता है जहां ब्रह्मांड वापस महा-विष्णु में सिकुड़ जाता है।"
+        "Supernova", ScienceStatus.CLARIFICATION,
+        "The explosive death of certain stars that distributes heavy elements into space. It can be viewed as an interesting analogy to cycles of transformation, but it is not evidence for Pralaya.",
+        "विशिष्ट तारों की विस्फोटक मृत्यु जो अंतरिक्ष में भारी तत्वों को बिखेरती है। यह परिवर्तन का एक खगोलीय उदाहरण है, प्रलय का नहीं।"
     ),
     ScientificParallel(
-        "Entropy & Heat Death", "एन्ट्रॉपी / ऊष्मा मृत्यु",
-        "The Second Law of Thermodynamics states that the universe is moving toward maximum chaos (Entropy). Eventually, all stars will burn out, energy will evenly disperse, and the universe will become a dark, cold, motionless void—parallel to the Cosmic Sleep of Brahma.",
-        "थर्मोडायनामिक्स का दूसरा नियम कहता है कि ब्रह्मांड अधिकतम अराजकता (एन्ट्रॉपी) की ओर बढ़ रहा है। अंततः, सभी तारे बुझ जाएंगे, ऊर्जा समान रूप से फैल जाएगी, और ब्रह्मांड एक अंधेरा, ठंडा, गतिहीन शून्य बन जाएगा—जो ब्रह्मा की ब्रह्मांडीय निद्रा (Cosmic Sleep) के समान है।"
+        "Heat Death / Maximum-Entropy", ScienceStatus.INFERENCE,
+        "If expansion continues, stars will exhaust fuel and usable energy will become scarce. The universe would approach a state of very high entropy where little energy remains to drive processes.",
+        "यदि विस्तार जारी रहता है, तो उपयोगी ऊर्जा समाप्त हो जाएगी और ब्रह्मांड उच्च एन्ट्रॉपी (अव्यवस्था) की स्थिति में पहुंच जाएगा।"
+    ),
+    ScientificParallel(
+        "Dark Energy & Accelerated Expansion", ScienceStatus.INFERENCE,
+        "Observations indicate that cosmic expansion is accelerating, commonly attributed to dark energy, though its physical nature remains unknown.",
+        "अवलोकन बताते हैं कि ब्रह्मांडीय विस्तार तेज हो रहा है, जिसे डार्क एनर्जी के कारण माना जाता है।"
+    ),
+    ScientificParallel(
+        "Big Crunch", ScienceStatus.HYPOTHETICAL,
+        "A theoretical scenario in which cosmic expansion eventually reverses and the universe contracts. Current observations do not establish that a Big Crunch will occur.",
+        "एक सैद्धांतिक परिदृश्य जिसमें ब्रह्मांड का विस्तार अंततः उलट जाता है और यह सिकुड़ने लगता है। वर्तमान अवलोकन इसकी पुष्टि नहीं करते।"
+    ),
+    ScientificParallel(
+        "Big Rip", ScienceStatus.HYPOTHETICAL,
+        "A hypothetical scenario where accelerated expansion becomes so extreme that gravitationally bound structures (galaxies, planets, atoms) are torn apart.",
+        "एक काल्पनिक परिदृश्य जहां त्वरित विस्तार इतना चरम हो जाता है कि आकाशगंगाएँ और ग्रह टूट जाते हैं।"
+    ),
+    ScientificParallel(
+        "Vacuum Decay", ScienceStatus.HYPOTHETICAL,
+        "Some theories allow our universe to exist in a metastable vacuum state. A transition to a lower-energy vacuum could fundamentally alter the laws of physics. (No evidence this is imminent).",
+        "एक सैद्धांतिक संभावना कि ब्रह्मांड निचले ऊर्जा वाले शून्य (vacuum) में परिवर्तित हो सकता है, जिससे भौतिकी के नियम पूरी तरह बदल जाएंगे।"
     )
+)
+
+private val naimittikaSequence = listOf(
+    TimelineEvent("Brahmā's day ends"),
+    TimelineEvent("Destructive heat/fire"),
+    TimelineEvent("Worlds affected"),
+    TimelineEvent("Cosmic winds"),
+    TimelineEvent("Torrential rain/flood"),
+    TimelineEvent("Brahmā enters cosmic sleep"),
+    TimelineEvent("New day → manifestation resumes", true)
+)
+
+private val prakritikaSequence = listOf(
+    TimelineEvent("Brahmā's lifespan ends"),
+    TimelineEvent("Universal dissolution"),
+    TimelineEvent("Gross elements lose their distinguishing qualities"),
+    TimelineEvent("Elements dissolve into subtler principles"),
+    TimelineEvent("Ahaṅkāra / Mahat / Prakṛti"),
+    TimelineEvent("Unmanifest state", true)
 )
 
 // ====================================================================
@@ -179,47 +234,49 @@ private val scienceList = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MahapralayaScreen(onBackPress: () -> Unit = {}) {
+    val colors = getDestructionColors()
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Concept", "Types", "Shiva & Vishnu", "Space Science")
+    val tabs = listOf("Concept", "Types & Stages", "Deities", "Space Science")
 
     Scaffold(
-        containerColor = DestructionColors.WhiteBackground,
+        containerColor = colors.background,
         topBar = {
             Column {
                 CenterAlignedTopAppBar(
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                "Mahapralaya",
+                                "Mahāpralaya",
                                 fontWeight = FontWeight.Bold,
-                                color = DestructionColors.DeepRed,
+                                color = colors.deepRed,
                                 letterSpacing = 1.sp
                             )
                             Text(
                                 "The Great Cosmic Dissolution",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = DestructionColors.TextLight
+                                color = colors.textSecondary
                             )
                         }
                     },
                     navigationIcon = {
                         IconButton(onClick = onBackPress) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = DestructionColors.TextDark)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = colors.textMain)
                         }
                     },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = DestructionColors.WhiteBackground)
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = colors.background)
                 )
 
                 ScrollableTabRow(
                     selectedTabIndex = selectedTab,
-                    containerColor = DestructionColors.WhiteBackground,
+                    containerColor = colors.background,
                     edgePadding = 16.dp,
                     indicator = { tabPositions ->
                         TabRowDefaults.SecondaryIndicator(
                             Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            color = DestructionColors.DeepRed
+                            color = colors.deepRed
                         )
-                    }
+                    },
+                    divider = { HorizontalDivider(color = colors.divider) }
                 ) {
                     tabs.forEachIndexed { index, title ->
                         Tab(
@@ -229,7 +286,7 @@ fun MahapralayaScreen(onBackPress: () -> Unit = {}) {
                                 Text(
                                     title,
                                     fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (selectedTab == index) DestructionColors.DeepRed else DestructionColors.TextLight
+                                    color = if (selectedTab == index) colors.deepRed else colors.textSecondary
                                 )
                             }
                         )
@@ -249,23 +306,28 @@ fun MahapralayaScreen(onBackPress: () -> Unit = {}) {
                 verticalArrangement = Arrangement.spacedBy(20.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-
                 when (index) {
                     0 -> { // Concept
-                        item { HeroCard() }
-                        item { InfoCard(coreConcept) }
-                        item { CycleDiagram() }
+                        item { HeroCard(colors) }
+                        item { InfoCard(coreConcept, colors) }
+                        item { InfoCard(jivaConcept, colors) }
+                        item { CosmicTimeScale(colors) }
+                        item { ScripturalSourcesCard(colors) }
                     }
-                    1 -> { // Types
-                        items(pralayaTypes) { TypeCard(it) }
+                    1 -> { // Types & Stages
+                        items(pralayaTypes) { TypeCard(it, colors) }
+                        item { Text("Naimittika Dissolution Sequence (Bhāgavata Purāṇa)", color = colors.textMain, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp)) }
+                        item { InteractiveTimeline(naimittikaSequence, colors) }
+                        item { Text("Prākṛtika Dissolution Sequence (Bhāgavata Purāṇa)", color = colors.textMain, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp)) }
+                        item { InteractiveTimeline(prakritikaSequence, colors) }
                     }
                     2 -> { // Deities
-                        item { ShivaIntroCard() }
-                        items(deitiesRole) { InfoCard(it) }
+                        item { ShivaIntroCard(colors) }
+                        items(deitiesRole) { InfoCard(it, colors) }
                     }
                     3 -> { // Science
-                        item { ScienceTable(scienceList) }
-                        item { RebirthNote() }
+                        item { ScienceIntro(colors) }
+                        items(scienceList) { ScienceItem(it, colors) }
                     }
                 }
                 item { Spacer(Modifier.height(50.dp)) }
@@ -278,12 +340,11 @@ fun MahapralayaScreen(onBackPress: () -> Unit = {}) {
 // 5. UI COMPONENTS
 // ====================================================================
 
-
 @Composable
-fun HeroCard() {
+fun HeroCard(colors: DestructionThemeColors) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = DestructionColors.DeepRed),
+        colors = CardDefaults.cardColors(containerColor = colors.deepRed),
         elevation = CardDefaults.cardElevation(4.dp)
     ) {
         Column(
@@ -293,146 +354,152 @@ fun HeroCard() {
             Icon(Icons.Default.AllInclusive, null, tint = Color.White, modifier = Modifier.size(48.dp))
             Spacer(Modifier.height(16.dp))
             Text("Pra + Laya", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            Text("The Absolute Reabsorption of the Cosmos", color = Color.White.copy(0.8f))
+            Text("Cosmic Rest and Reabsorption", color = Color.White.copy(0.8f))
         }
     }
 }
 
 @Composable
-fun ShivaIntroCard() {
+fun ShivaIntroCard(colors: DestructionThemeColors) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = DestructionColors.CosmicBlack),
+        colors = CardDefaults.cardColors(containerColor = colors.cosmicBlack),
         shape = RoundedCornerShape(12.dp)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.LocalFireDepartment, null, tint = DestructionColors.EmberOrange, modifier = Modifier.size(32.dp))
+            Icon(Icons.Default.Waves, null, tint = colors.oceanBlue, modifier = Modifier.size(32.dp))
             Spacer(Modifier.width(16.dp))
             Column {
-                Text("Har Har Mahadev", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text("The Supreme Lords of Dissolution", color = Color.Gray, fontSize = 12.sp)
+                Text("Agents of Transformation", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("Thematic roles in cosmic cycles", color = Color.Gray, fontSize = 12.sp)
             }
         }
     }
 }
 
 @Composable
-fun InfoCard(info: DestructionInfo) {
+fun InfoCard(info: DestructionInfo, colors: DestructionThemeColors) {
     var expanded by remember { mutableStateOf(false) }
+    val accent = info.accentColor(colors)
 
     Card(
         modifier = Modifier.fillMaxWidth().animateContentSize().clickable { expanded = !expanded },
-        colors = CardDefaults.cardColors(containerColor = DestructionColors.OffWhite),
-        border = BorderStroke(1.dp, Color.LightGray.copy(0.5f)),
+        colors = CardDefaults.cardColors(containerColor = colors.cardBackground),
+        border = BorderStroke(1.dp, colors.divider),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = info.accentColor.copy(alpha = 0.1f),
+                    color = accent.copy(alpha = 0.1f),
                     modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(info.icon, null, tint = info.accentColor, modifier = Modifier.size(24.dp))
+                        Icon(info.icon, null, tint = accent, modifier = Modifier.size(24.dp))
                     }
                 }
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(info.titleHi, fontWeight = FontWeight.Bold, color = DestructionColors.TextDark, fontSize = 16.sp)
-                    Text(info.titleEn, color = DestructionColors.TextLight, fontSize = 12.sp)
+                    Text(info.titleEn, fontWeight = FontWeight.Bold, color = colors.textMain, fontSize = 16.sp)
+                    Text(info.titleHi, color = colors.textSecondary, fontSize = 12.sp)
                 }
                 Icon(
                     if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    null, tint = DestructionColors.TextLight
+                    null, tint = colors.textSecondary
                 )
             }
             Spacer(Modifier.height(12.dp))
-            Text(info.descHi, style = MaterialTheme.typography.bodyMedium, color = DestructionColors.TextDark, lineHeight = 24.sp)
+            Text(info.descEn, style = MaterialTheme.typography.bodyMedium, color = colors.textMain, lineHeight = 24.sp)
 
             if(expanded) {
                 Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = Color.LightGray.copy(0.5f))
+                HorizontalDivider(color = colors.divider)
                 Spacer(Modifier.height(12.dp))
-                Text(info.descEn, style = MaterialTheme.typography.bodySmall, color = DestructionColors.TextLight, lineHeight = 20.sp)
+                Text(info.descHi, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, lineHeight = 20.sp)
             } else {
-                Text("Tap for English", fontSize = 11.sp, color = info.accentColor, modifier = Modifier.padding(top = 12.dp))
+                Text("Tap for Hindi Translation", fontSize = 11.sp, color = accent, modifier = Modifier.padding(top = 12.dp))
             }
         }
     }
 }
 
 @Composable
-fun TypeCard(type: PralayaType) {
+fun TypeCard(type: PralayaType, colors: DestructionThemeColors) {
     var expanded by remember { mutableStateOf(false) }
 
     Card(
         modifier = Modifier.fillMaxWidth().animateContentSize().clickable { expanded = !expanded },
-        colors = CardDefaults.cardColors(containerColor = DestructionColors.OffWhite),
-        border = BorderStroke(1.dp, Color.LightGray.copy(0.5f))
+        colors = CardDefaults.cardColors(containerColor = colors.cardBackground),
+        border = BorderStroke(1.dp, colors.divider)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(type.typeEn, color = DestructionColors.DeepRed, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(type.typeHi, color = DestructionColors.TextDark, style = MaterialTheme.typography.titleMedium)
+                    Text(type.typeEn, color = colors.deepRed, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(type.typeHi, color = colors.textMain, style = MaterialTheme.typography.titleMedium)
                 }
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(color = DestructionColors.DeepRed.copy(0.1f), shape = RoundedCornerShape(4.dp)) {
-                    Text(type.mechanism, color = DestructionColors.DeepRed, fontSize = 10.sp, modifier = Modifier.padding(6.dp, 4.dp))
+                Surface(color = colors.deepRed.copy(0.1f), shape = RoundedCornerShape(4.dp)) {
+                    Text(type.mechanism, color = colors.deepRed, fontSize = 10.sp, modifier = Modifier.padding(6.dp, 4.dp))
                 }
-                Surface(color = DestructionColors.TextLight.copy(0.1f), shape = RoundedCornerShape(4.dp)) {
-                    Text(type.timing, color = DestructionColors.TextDark, fontSize = 10.sp, modifier = Modifier.padding(6.dp, 4.dp))
+                Surface(color = colors.textSecondary.copy(0.1f), shape = RoundedCornerShape(4.dp)) {
+                    Text(type.timing, color = colors.textMain, fontSize = 10.sp, modifier = Modifier.padding(6.dp, 4.dp))
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text(type.descriptionHi, color = DestructionColors.TextDark, fontSize = 14.sp, lineHeight = 22.sp)
+            Text(type.descriptionEn, color = colors.textMain, fontSize = 14.sp, lineHeight = 22.sp)
 
             if(expanded) {
                 Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = Color.LightGray.copy(0.5f))
+                HorizontalDivider(color = colors.divider)
                 Spacer(Modifier.height(12.dp))
-                Text(type.descriptionEn, color = DestructionColors.TextLight, fontSize = 13.sp, lineHeight = 20.sp)
+                Text(type.descriptionHi, color = colors.textSecondary, fontSize = 13.sp, lineHeight = 20.sp)
             } else {
-                Text("Tap for English", fontSize = 10.sp, color = DestructionColors.DeepRed, modifier = Modifier.padding(top = 8.dp))
+                Text("Tap for Hindi", fontSize = 10.sp, color = colors.deepRed, modifier = Modifier.padding(top = 8.dp))
             }
         }
     }
 }
 
 @Composable
-fun ScienceTable(items: List<ScientificParallel>) {
+fun InteractiveTimeline(events: List<TimelineEvent>, colors: DestructionThemeColors) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = DestructionColors.OffWhite),
-        border = BorderStroke(1.dp, Color.LightGray)
+        colors = CardDefaults.cardColors(containerColor = colors.cardBackground),
+        border = BorderStroke(1.dp, colors.divider),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Science, null, tint = DestructionColors.OceanBlue)
-                Spacer(Modifier.width(8.dp))
-                Text("Space Science & Astronomy", color = DestructionColors.OceanBlue, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            }
-            Spacer(Modifier.height(16.dp))
-            items.forEachIndexed { index, it ->
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text(it.concept, color = DestructionColors.TextDark, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Surface(color = DestructionColors.OceanBlue.copy(alpha = 0.1f), shape = RoundedCornerShape(4.dp)) {
-                            Text(it.physicsTerm, color = DestructionColors.OceanBlue, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(6.dp, 2.dp))
+        Column(modifier = Modifier.padding(16.dp)) {
+            events.forEachIndexed { index, event ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (event.isFinal) colors.deepRed else colors.oceanBlue,
+                            modifier = Modifier.size(12.dp)
+                        ) {}
+                        if (index != events.size - 1) {
+                            Box(
+                                modifier = Modifier
+                                    .width(2.dp)
+                                    .height(30.dp)
+                                    .background(colors.divider)
+                            )
                         }
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Text(it.explanationHi, color = DestructionColors.TextDark, fontSize = 13.sp, lineHeight = 20.sp)
-                    Spacer(Modifier.height(4.dp))
-                    Text(it.explanationEn, color = DestructionColors.TextLight, fontSize = 12.sp, lineHeight = 18.sp)
-                }
-                if (index < items.size - 1) {
-                    HorizontalDivider(color = Color.LightGray.copy(0.5f), modifier = Modifier.padding(vertical = 12.dp))
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(
+                        text = event.event,
+                        color = colors.textMain,
+                        fontSize = 14.sp,
+                        fontWeight = if (event.isFinal) FontWeight.Bold else FontWeight.Normal,
+                        modifier = Modifier.padding(bottom = if (index != events.size - 1) 16.dp else 0.dp)
+                    )
                 }
             }
         }
@@ -440,53 +507,105 @@ fun ScienceTable(items: List<ScientificParallel>) {
 }
 
 @Composable
-fun CycleDiagram() {
+fun CosmicTimeScale(colors: DestructionThemeColors) {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = DestructionColors.OffWhite),
-        border = BorderStroke(1.dp, Color.LightGray.copy(0.5f))
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CycleStep("Srishti", "Creation", DestructionColors.OceanBlue)
-            Icon(Icons.Default.ArrowForward, null, tint = DestructionColors.TextLight, modifier = Modifier.size(16.dp))
-            CycleStep("Sthiti", "Preserve", DestructionColors.GoldTruth)
-            Icon(Icons.Default.ArrowForward, null, tint = DestructionColors.TextLight, modifier = Modifier.size(16.dp))
-            CycleStep("Pralaya", "Destroy", DestructionColors.DeepRed)
-        }
-    }
-}
-
-@Composable
-fun CycleStep(hi: String, en: String, color: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(hi, color = color, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        Text(en, color = DestructionColors.TextLight, fontSize = 10.sp)
-    }
-}
-
-@Composable
-fun RebirthNote() {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = DestructionColors.GoldTruth.copy(0.1f)),
-        border = BorderStroke(1.dp, DestructionColors.GoldTruth)
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.cardBackground),
+        border = BorderStroke(1.dp, colors.divider)
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.AutoAwesome, null, tint = DestructionColors.GoldTruth)
+                Icon(Icons.Default.AccessTime, null, tint = colors.oceanBlue)
                 Spacer(Modifier.width(8.dp))
-                Text("Core Philosophy", color = DestructionColors.GoldTruth, fontWeight = FontWeight.Bold)
+                Text("Traditional Purāṇic Timescale", color = colors.oceanBlue, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            Text(
+                "Not a measurement established by modern astronomy.",
+                color = colors.textSecondary,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(bottom = 12.dp, top = 4.dp)
+            )
+            val times = listOf(
+                "1 Mahāyuga" to "4.32 Million Years",
+                "1,000 Mahāyugas (1 Kalpa)" to "4.32 Billion Years",
+                "Brahmā's Night" to "4.32 Billion Years",
+                "1 Brahmā Day + Night" to "8.64 Billion Years",
+                "Brahmā's Lifetime (100 Yrs)" to "311.04 Trillion Years"
+            )
+            times.forEach { (unit, span) ->
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(unit, color = colors.textMain, fontSize = 13.sp)
+                    Text(span, color = colors.deepRed, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                }
+                HorizontalDivider(color = colors.divider.copy(alpha = 0.3f))
+            }
+        }
+    }
+}
+
+@Composable
+fun ScripturalSourcesCard(colors: DestructionThemeColors) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.cardBackground),
+        border = BorderStroke(1.dp, colors.divider)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Primary Hindu Sources", color = colors.textMain, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Spacer(Modifier.height(8.dp))
+
+            Text("Śrīmad Bhāgavata Purāṇa", fontWeight = FontWeight.Bold, color = colors.oceanBlue, fontSize = 14.sp)
+            Text("• 3.11 — Cosmic Time", color = colors.textSecondary, fontSize = 13.sp)
+            Text("• 12.4 — Four types of annihilation & Prākṛtika dissolution", color = colors.textSecondary, fontSize = 13.sp)
+
+            Spacer(Modifier.height(8.dp))
+            Text("Viṣṇu Purāṇa", fontWeight = FontWeight.Bold, color = colors.oceanBlue, fontSize = 14.sp)
+            Text("• Book 1, Chapter 7 — Four Pralayas", color = colors.textSecondary, fontSize = 13.sp)
+
+            Spacer(Modifier.height(8.dp))
+            Text("Tradition-Dependent Sources", fontWeight = FontWeight.Bold, color = colors.oceanBlue, fontSize = 14.sp)
+            Text("• Śaiva & Vaiṣṇava Purāṇic literature", color = colors.textSecondary, fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+fun ScienceIntro(colors: DestructionThemeColors) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.cardBackground),
+        border = BorderStroke(1.dp, colors.divider)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("What Science Actually Knows", fontWeight = FontWeight.Bold, color = colors.textMain, fontSize = 18.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                "Scientific concepts evaluate empirical data and model the physical universe. They provide analogies but are distinct from scriptural cosmology.",
+                color = colors.textSecondary,
+                fontSize = 13.sp
+            )
+        }
+    }
+}
+
+@Composable
+fun ScienceItem(item: ScientificParallel, colors: DestructionThemeColors) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = colors.cardBackground),
+        border = BorderStroke(1.dp, colors.divider),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Text(item.concept, color = colors.textMain, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Surface(color = item.status.color.copy(alpha = 0.15f), shape = RoundedCornerShape(4.dp)) {
+                    Text(item.status.label, color = item.status.color, fontWeight = FontWeight.Bold, fontSize = 10.sp, modifier = Modifier.padding(6.dp, 4.dp))
+                }
             }
             Spacer(Modifier.height(8.dp))
-            Text(
-                "Nothing is truly destroyed in the cosmos. Energy and matter merely transform. Mahapralaya is simply the restful pause between two cosmic breaths of the Supreme Lord.",
-                color = DestructionColors.TextDark,
-                fontSize = 13.sp,
-                lineHeight = 20.sp
-            )
+            Text(item.explanationEn, color = colors.textSecondary, fontSize = 13.sp, lineHeight = 20.sp)
+            Spacer(Modifier.height(8.dp))
+            Text(item.explanationHi, color = colors.textSecondary.copy(alpha = 0.7f), fontSize = 12.sp, lineHeight = 18.sp)
         }
     }
 }

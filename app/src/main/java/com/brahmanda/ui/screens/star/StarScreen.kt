@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -14,15 +15,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -38,9 +36,42 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.brahmanda.R
 
+// ==========================================
+// 1. THEME & COLORS (System Theme Aware)
+// ==========================================
+
+data class StarThemeColors(
+    val background: Color,
+    val surface: Color,
+    val surfaceVariant: Color,
+    val textMain: Color,
+    val textSecondary: Color,
+    val accentPrimary: Color,
+    val divider: Color,
+    val highlightBg: Color,
+    val warningBg: Color,
+    val warningBorder: Color
+)
+
+@Composable
+fun getStarThemeColors(): StarThemeColors {
+    val isDark = isSystemInDarkTheme()
+    return StarThemeColors(
+        background = if (isDark) Color(0xFF0F1218) else Color(0xFFFAFAFA),
+        surface = if (isDark) Color(0xFF1A1F2C) else Color(0xFFFFFFFF),
+        surfaceVariant = if (isDark) Color(0xFF252D3F) else Color(0xFFF5F5F5),
+        textMain = if (isDark) Color(0xFFE2E8F0) else Color(0xFF212121),
+        textSecondary = if (isDark) Color(0xFFA0AEC0) else Color(0xFF757575),
+        accentPrimary = if (isDark) Color(0xFF7986CB) else Color(0xFF1A237E),
+        divider = if (isDark) Color(0xFF2D3748) else Color(0xFFEEEEEE),
+        highlightBg = if (isDark) Color(0xFF1C2238) else Color(0xFFE8EAF6),
+        warningBg = if (isDark) Color(0xFF3E2723) else Color(0xFFFFEBEE),
+        warningBorder = if (isDark) Color(0xFFD32F2F) else Color(0xFFFFCDD2)
+    )
+}
 
 // ==========================================
-// 1. DATA MODELS & REPOSITORIES
+// 2. DATA MODELS & REPOSITORIES
 // ==========================================
 
 data class Translatable(
@@ -76,7 +107,7 @@ data class NakshatraData(
 
 data class StellarObjectData(
     val name: Translatable,
-    val type: String, // e.g. "Star", "Remnant", "Exotic"
+    val type: String,
     val scientificDesc: Translatable,
     val vedicParallel: Translatable? = null,
     val temperatureColor: Color
@@ -98,7 +129,6 @@ data class LokaData(
 )
 
 data class LokaScale(val nameEn: String, val nameHi: String, val descEn: String, val descHi: String, val forward: List<TimeMapping>, val inverse: List<TimeMapping>)
-
 
 // --- TIME/MOON FORMATTING UTILS ---
 
@@ -124,18 +154,10 @@ private fun formatSecs(secs: Double): String {
     val years = days / 365.25
 
     return when {
-        years >= 1_000_000_000.0 -> {
-            String.format("%.2f Arab Yrs", years / 1_000_000_000.0)
-        }
-        years >= 10_000_000.0 -> {
-            String.format("%.2f Crore Yrs", years / 10_000_000.0)
-        }
-        years >= 100_000.0 -> {
-            String.format("%.2f Lakh Yrs", years / 100_000.0)
-        }
-        else -> {
-            String.format("%,.0f Yrs", years)
-        }
+        years >= 1_000_000_000.0 -> String.format("%.2f Arab Yrs", years / 1_000_000_000.0)
+        years >= 10_000_000.0 -> String.format("%.2f Crore Yrs", years / 10_000_000.0)
+        years >= 100_000.0 -> String.format("%.2f Lakh Yrs", years / 100_000.0)
+        else -> String.format("%,.0f Yrs", years)
     }
 }
 
@@ -239,386 +261,81 @@ object CosmicRepo {
     )
 
     val nakshatras = listOf(
-        NakshatraData(
-            1,
-            Translatable("Ashwini", "अश्विनी"),
-            Translatable("Ketu", "केतु"),
-            Translatable("Horse Head", "घोड़े का सिर"),
-            Translatable("Swift / Healing", "क्षिप्र / उपचारात्मक"),
-            Translatable(
-                "Ruled by the Ashwini Kumaras (Physicians of Gods). Represents speed, beginnings, and miraculous healing.",
-                "अश्विनी कुमारों (देवताओं के चिकित्सक) द्वारा शासित। गति, नई शुरुआत और चमत्कारी उपचार का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            2,
-            Translatable("Bharani", "भरणी"),
-            Translatable("Venus", "शुक्र"),
-            Translatable("Yoni (Female Organ)", "योनि"),
-            Translatable("Fierce / Severe", "उग्र / कठोर"),
-            Translatable(
-                "Ruled by Yama (God of Death). Represents the cycle of birth and death, struggle, and restraint.",
-                "यम (मृत्यु के देवता) द्वारा शासित। जन्म और मृत्यु के चक्र, संघर्ष और संयम का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            3,
-            Translatable("Krittika", "कृत्तिका"),
-            Translatable("Sun", "सूर्य"),
-            Translatable("Knife / Razor", "चाकू / उस्तरा"),
-            Translatable("Mixed / Sharp", "मिश्रित / तीक्ष्ण"),
-            Translatable(
-                "Ruled by Agni (Fire). Represents cutting ties, purification, digestion, and determination.",
-                "अग्नि देव द्वारा शासित। संबंधों को काटने, शुद्धि, पाचन और दृढ़ संकल्प का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            4,
-            Translatable("Rohini", "रोहिणी"),
-            Translatable("Moon", "चंद्र"),
-            Translatable("Chariot / Cart", "रथ / गाड़ी"),
-            Translatable("Fixed / Growth", "स्थिर / विकास"),
-            Translatable(
-                "Ruled by Prajapati (Creator). Represents growth, fertility, beauty, and material desire.",
-                "प्रजापति (सृष्टिकर्ता) द्वारा शासित। विकास, उर्वरता, सौंदर्य और भौतिक इच्छा का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            5,
-            Translatable("Mrigashirsha", "मृगशीर्ष"),
-            Translatable("Mars", "मंगल"),
-            Translatable("Deer's Head", "हिरण का सिर"),
-            Translatable("Soft / Mild", "मृदु / कोमल"),
-            Translatable(
-                "Ruled by Soma (Moon God). Represents searching, curiosity, wandering, and sensitivity.",
-                "सोम (चंद्र देव) द्वारा शासित। खोज, जिज्ञासा, भ्रमण और संवेदनशीलता का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            6,
-            Translatable("Ardra", "आर्द्रा"),
-            Translatable("Rahu", "राहु"),
-            Translatable("Teardrop", "आंसू की बूंद"),
-            Translatable("Sharp / Dreadful", "तीक्ष्ण / भयानक"),
-            Translatable(
-                "Ruled by Rudra (Storm God). Represents destruction, storms, tears, and transformation through pain.",
-                "रुद्र (तूफान के देवता) द्वारा शासित। विनाश, तूफान, आंसू और दर्द के माध्यम से परिवर्तन का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            7,
-            Translatable("Punarvasu", "पुनर्वसु"),
-            Translatable("Jupiter", "गुरु"),
-            Translatable("Quiver of Arrows", "बाणों का तरकश"),
-            Translatable("Movable / Temporary", "चर / अस्थायी"),
-            Translatable(
-                "Ruled by Aditi (Mother of Gods). Represents renewal, return of light, safety, and benevolence.",
-                "अदिति (देवताओं की माता) द्वारा शासित। नवीनीकरण, प्रकाश की वापसी, सुरक्षा और परोपकार का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            8,
-            Translatable("Pushya", "पुष्य"),
-            Translatable("Saturn", "शनि"),
-            Translatable("Flower / Udder", "फूल / थन"),
-            Translatable("Swift / Light", "क्षिप्र / लघु"),
-            Translatable(
-                "Ruled by Brihaspati. The most auspicious star. Represents nourishment, care, and spiritual knowledge.",
-                "बृहस्पति द्वारा शासित। सबसे शुभ नक्षत्र। पोषण, देखभाल और आध्यात्मिक ज्ञान का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            9,
-            Translatable("Ashlesha", "अश्लेशा"),
-            Translatable("Mercury", "बुध"),
-            Translatable("Coiled Serpent", "कुंडलित सर्प"),
-            Translatable("Sharp / Dreadful", "तीक्ष्ण / भयानक"),
-            Translatable(
-                "Ruled by the Nagas (Serpents). Represents clinging, manipulation, Kundalini energy, and mysticism.",
-                "नागों द्वारा शासित। चिपके रहने, हेरफेर, कुंडली शक्ति और रहस्यवाद का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            10,
-            Translatable("Magha", "मघा"),
-            Translatable("Ketu", "केतु"),
-            Translatable("Royal Throne", "राज सिंहासन"),
-            Translatable("Fierce / Severe", "उग्र / कठोर"),
-            Translatable(
-                "Ruled by the Pitrs (Ancestors). Represents lineage, authority, pride, and traditional values.",
-                "पितरों (पूर्वजों) द्वारा शासित। वंश, अधिकार, गौरव और पारंपरिक मूल्यों का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            11,
-            Translatable("Purva Phalguni", "पूर्वा फाल्गुनी"),
-            Translatable("Venus", "शुक्र"),
-            Translatable("Front Legs of Bed", "बिस्तर के आगे के पैर"),
-            Translatable("Fierce / Severe", "उग्र / कठोर"),
-            Translatable(
-                "Ruled by Bhaga (God of Delight). Represents rest, relaxation, romance, and creative procreation.",
-                "भग (आनंद के देवता) द्वारा शासित। विश्राम, रोमांस और रचनात्मक प्रजनन का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            12,
-            Translatable("Uttara Phalguni", "उत्तरा फाल्गुनी"),
-            Translatable("Sun", "सूर्य"),
-            Translatable("Back Legs of Bed", "बिस्तर के पीछे के पैर"),
-            Translatable("Fixed / Constant", "स्थिर / ध्रुव"),
-            Translatable(
-                "Ruled by Aryaman. Represents patronage, kindness, contracts, and happy marriage.",
-                "अर्यमन द्वारा शासित। संरक्षण, दया, अनुबंध और सुखी विवाह का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            13,
-            Translatable("Hasta", "हस्त"),
-            Translatable("Moon", "चंद्र"),
-            Translatable("Hand / Fist", "हाथ / मुट्ठी"),
-            Translatable("Swift / Light", "क्षिप्र / लघु"),
-            Translatable(
-                "Ruled by Savitur (Sun God). Represents skill with hands, craftsmanship, laughter, and healing.",
-                "सवितुर (सूर्य देव) द्वारा शासित। हाथों की कुशलता, शिल्प कौशल, हंसी और उपचार का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            14,
-            Translatable("Chitra", "चित्रा"),
-            Translatable("Mars", "मंगल"),
-            Translatable("Pearl / Jewel", "मोती / रत्न"),
-            Translatable("Soft / Mild", "मृदु / कोमल"),
-            Translatable(
-                "Ruled by Vishwakarma (Celestial Architect). Represents art, design, beauty, and construction.",
-                "विश्वकर्मा (दिव्य वास्तुकार) द्वारा शासित। कला, डिजाइन, सौंदर्य और निर्माण का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            15,
-            Translatable("Swati", "स्वाति"),
-            Translatable("Rahu", "राहु"),
-            Translatable("Shoot of Plant", "पौधे का अंकुर"),
-            Translatable("Movable / Temporary", "चर / अस्थायी"),
-            Translatable(
-                "Ruled by Vayu (Wind). Represents independence, freedom, movement, and scattering like the wind.",
-                "वायु देव द्वारा शासित। स्वतंत्रता, गति और हवा की तरह बिखरने का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            16,
-            Translatable("Vishakha", "विशाखा"),
-            Translatable("Jupiter", "गुरु"),
-            Translatable("Triumphal Arch", "विजय तोरण"),
-            Translatable("Mixed / Sharp", "मिश्रित / तीक्ष्ण"),
-            Translatable(
-                "Ruled by Indra and Agni. Represents purpose, ambition, focus, and achieving goals collectively.",
-                "इंद्र और अग्नि द्वारा शासित। उद्देश्य, महत्वाकांक्षा, एकाग्रता और सामूहिक रूप से लक्ष्य प्राप्त करने का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            17,
-            Translatable("Anuradha", "अनुराधा"),
-            Translatable("Saturn", "शनि"),
-            Translatable("Lotus / Staff", "कमल / दंड"),
-            Translatable("Soft / Mild", "मृदु / कोमल"),
-            Translatable(
-                "Ruled by Mitra (Friendship). Represents devotion, loyalty, friendship, and success after delay.",
-                "मित्र (मित्रता के देवता) द्वारा शासित। भक्ति, वफादारी, दोस्ती और देरी के बाद सफलता का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            18,
-            Translatable("Jyeshtha", "ज्येष्ठा"),
-            Translatable("Mercury", "बुध"),
-            Translatable("Earring / Umbrella", "कुंडल / छाता"),
-            Translatable("Sharp / Dreadful", "तीक्ष्ण / भयानक"),
-            Translatable(
-                "Ruled by Indra (King of Gods). Represents seniority, protection, courage, and overcoming enemies.",
-                "इंद्र (देवताओं के राजा) द्वारा शासित। वरिष्ठता, सुरक्षा, साहस और शत्रुओं पर विजय का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            19,
-            Translatable("Mula", "मूल"),
-            Translatable("Ketu", "केतु"),
-            Translatable("Tied Roots", "बंधी हुई जड़ें"),
-            Translatable("Sharp / Dreadful", "तीक्ष्ण / भयानक"),
-            Translatable(
-                "Ruled by Nirriti (Destruction). Represents foundations, getting to the root, and breaking things apart.",
-                "निरृति (विनाश की देवी) द्वारा शासित। नींव, जड़ तक पहुंचने और चीजों को तोड़ने का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            20,
-            Translatable("Purva Ashadha", "पूर्वाषाढ़ा"),
-            Translatable("Venus", "शुक्र"),
-            Translatable("Winnowing Fan", "सूप (अनाज साफ करने वाला)"),
-            Translatable("Fierce / Severe", "उग्र / कठोर"),
-            Translatable(
-                "Ruled by Apah (Water). Represents invincibility, emotions, purification, and declaring war.",
-                "अपः (जल देवता) द्वारा शासित। अजयता, भावनाओं, शुद्धि और युद्ध की घोषणा का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            21,
-            Translatable("Uttara Ashadha", "उत्तराषाढ़ा"),
-            Translatable("Sun", "सूर्य"),
-            Translatable("Elephant Tusk", "हाथी का दांत"),
-            Translatable("Fixed / Constant", "स्थिर / ध्रुव"),
-            Translatable(
-                "Ruled by the Vishwadevas (Universal Gods). Represents permanent victory, dharma, and leadership.",
-                "विश्वदेवों (ब्रह्मांडीय देवता) द्वारा शासित। स्थायी विजय, धर्म और नेतृत्व का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            22,
-            Translatable("Shravana", "श्रवण"),
-            Translatable("Moon", "चंद्र"),
-            Translatable("Ear / Three Footsteps", "कान / तीन पदचिह्न"),
-            Translatable("Movable / Temporary", "चर / अस्थायी"),
-            Translatable(
-                "Ruled by Vishnu. Represents listening, learning, oral tradition, and preserving knowledge.",
-                "भगवान विष्णु द्वारा शासित। सुनने, सीखने, मौखिक परंपरा और ज्ञान को संरक्षित करने का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            23,
-            Translatable("Dhanishta", "धनिष्ठा"),
-            Translatable("Mars", "मंगल"),
-            Translatable("Drum / Flute", "ढोल / बांसुरी"),
-            Translatable("Movable / Temporary", "चर / अस्थायी"),
-            Translatable(
-                "Ruled by the Vasus (Elemental Gods). Represents wealth, rhythm, music, and fame.",
-                "वसुओं (तत्वों के देवता) द्वारा शासित। धन, लय, संगीत और प्रसिद्धि का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            24,
-            Translatable("Shatabhisha", "शतभिषा"),
-            Translatable("Rahu", "राहु"),
-            Translatable("Empty Circle", "खाली वृत्त"),
-            Translatable("Movable / Temporary", "चर / अस्थायी"),
-            Translatable(
-                "Ruled by Varuna (Ocean God). Represents healing, secrecy, medicines, and 100 physicians.",
-                "वरुण (महासागर के देवता) द्वारा शासित। उपचार, गोपनीयता, दवाओं और 100 चिकित्सकों का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            25,
-            Translatable("Purva Bhadrapada", "पूर्वा भाद्रपद"),
-            Translatable("Jupiter", "गुरु"),
-            Translatable("Sword / Two Faces", "तलवार / दो चेहरे"),
-            Translatable("Fierce / Severe", "उग्र / कठोर"),
-            Translatable(
-                "Ruled by Aja Ekapada (One-footed Goat). Represents fire, penance, and spiritual elevation through difficulty.",
-                "अज एकपाद (एक पैर वाले बकरे) द्वारा शासित। अग्नि, तपस्या और कठिनाई के माध्यम से आध्यात्मिक उत्थान का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            26,
-            Translatable("Uttara Bhadrapada", "उत्तरभाद्रपदा"),
-            Translatable("Saturn", "शनि"),
-            Translatable("Twins / Snake in Water", "जुड़वाँ / पानी में सांप"),
-            Translatable("Fixed / Constant", "स्थिर / ध्रुव"),
-            Translatable(
-                "Ruled by Ahir Budhnya (Serpent of the Deep). Represents deep wisdom, rain, and kundalini.",
-                "अह्र बुध्न्य (गहरे पानी के सर्प) द्वारा शासित। गहरे ज्ञान, वर्षा और कुंडली का प्रतिनिधित्व करता है।"
-            )
-        ),
-        NakshatraData(
-            27,
-            Translatable("Revati", "रेवती"),
-            Translatable("Mercury", "बुध"),
-            Translatable("Fish / Drum", "मछली / नगाड़ा"),
-            Translatable("Soft / Mild", "मृदु / कोमल"),
-            Translatable(
-                "Ruled by Pushan (Protector). Represents nourishment, safe travel, wealth, and the final journey.",
-                "पूषन (रक्षक) द्वारा शासित। पोषण, सुरक्षित यात्रा, धन और अंतिम यात्रा का प्रतिनिधित्व करता है।"
-            )
-        )
+        NakshatraData(1, Translatable("Ashwini", "अश्विनी"), Translatable("Ketu", "केतु"), Translatable("Horse Head", "घोड़े का सिर"), Translatable("Swift / Healing", "क्षिप्र / उपचारात्मक"), Translatable("Ruled by the Ashwini Kumaras (Physicians of Gods). Represents speed, beginnings, and miraculous healing.", "अश्विनी कुमारों (देवताओं के चिकित्सक) द्वारा शासित। गति, नई शुरुआत और चमत्कारी उपचार का प्रतिनिधित्व करता है।")),
+        NakshatraData(2, Translatable("Bharani", "भरणी"), Translatable("Venus", "शुक्र"), Translatable("Yoni (Female Organ)", "योनि"), Translatable("Fierce / Severe", "उग्र / कठोर"), Translatable("Ruled by Yama (God of Death). Represents the cycle of birth and death, struggle, and restraint.", "यम (मृत्यु के देवता) द्वारा शासित। जन्म और मृत्यु के चक्र, संघर्ष और संयम का प्रतिनिधित्व करता है।")),
+        NakshatraData(3, Translatable("Krittika", "कृत्तिका"), Translatable("Sun", "सूर्य"), Translatable("Knife / Razor", "चाकू / उस्तरा"), Translatable("Mixed / Sharp", "मिश्रित / तीक्ष्ण"), Translatable("Ruled by Agni (Fire). Represents cutting ties, purification, digestion, and determination.", "अग्नि देव द्वारा शासित। संबंधों को काटने, शुद्धि, पाचन और दृढ़ संकल्प का प्रतिनिधित्व करता है।")),
+        NakshatraData(4, Translatable("Rohini", "रोहिणी"), Translatable("Moon", "चंद्र"), Translatable("Chariot / Cart", "रथ / गाड़ी"), Translatable("Fixed / Growth", "स्थिर / विकास"), Translatable("Ruled by Prajapati (Creator). Represents growth, fertility, beauty, and material desire.", "प्रजापति (सृष्टिकर्ता) द्वारा शासित। विकास, उर्वरता, सौंदर्य और भौतिक इच्छा का प्रतिनिधित्व करता है।")),
+        NakshatraData(5, Translatable("Mrigashirsha", "मृगशीर्ष"), Translatable("Mars", "मंगल"), Translatable("Deer's Head", "हिरण का सिर"), Translatable("Soft / Mild", "मृदु / कोमल"), Translatable("Ruled by Soma (Moon God). Represents searching, curiosity, wandering, and sensitivity.", "सोम (चंद्र देव) द्वारा शासित। खोज, जिज्ञासा, भ्रमण और संवेदनशीलता का प्रतिनिधित्व करता है।")),
+        NakshatraData(6, Translatable("Ardra", "आर्द्रा"), Translatable("Rahu", "राहु"), Translatable("Teardrop", "आंसू की बूंद"), Translatable("Sharp / Dreadful", "तीक्ष्ण / भयानक"), Translatable("Ruled by Rudra (Storm God). Represents destruction, storms, tears, and transformation through pain.", "रुद्र (तूफान के देवता) द्वारा शासित। विनाश, तूफान, आंसू और दर्द के माध्यम से परिवर्तन का प्रतिनिधित्व करता है।")),
+        NakshatraData(7, Translatable("Punarvasu", "पुनर्वसु"), Translatable("Jupiter", "गुरु"), Translatable("Quiver of Arrows", "बाणों का तरकश"), Translatable("Movable / Temporary", "चर / अस्थायी"), Translatable("Ruled by Aditi (Mother of Gods). Represents renewal, return of light, safety, and benevolence.", "अदिति (देवताओं की माता) द्वारा शासित। नवीनीकरण, प्रकाश की वापसी, सुरक्षा और परोपकार का प्रतिनिधित्व करता है।")),
+        NakshatraData(8, Translatable("Pushya", "पुष्य"), Translatable("Saturn", "शनि"), Translatable("Flower / Udder", "फूल / थन"), Translatable("Swift / Light", "क्षिप्र / लघु"), Translatable("Ruled by Brihaspati. The most auspicious star. Represents nourishment, care, and spiritual knowledge.", "बृहस्पति द्वारा शासित। सबसे शुभ नक्षत्र। पोषण, देखभाल और आध्यात्मिक ज्ञान का प्रतिनिधित्व करता है।")),
+        NakshatraData(9, Translatable("Ashlesha", "अश्लेशा"), Translatable("Mercury", "बुध"), Translatable("Coiled Serpent", "कुंडलित सर्प"), Translatable("Sharp / Dreadful", "तीक्ष्ण / भयानक"), Translatable("Ruled by the Nagas (Serpents). Represents clinging, manipulation, Kundalini energy, and mysticism.", "नागों द्वारा शासित। चिपके रहने, हेरफेर, कुंडली शक्ति और रहस्यवाद का प्रतिनिधित्व करता है।")),
+        NakshatraData(10, Translatable("Magha", "मघा"), Translatable("Ketu", "केतु"), Translatable("Royal Throne", "राज सिंहासन"), Translatable("Fierce / Severe", "उग्र / कठोर"), Translatable("Ruled by the Pitrs (Ancestors). Represents lineage, authority, pride, and traditional values.", "पितरों (पूर्वजों) द्वारा शासित। वंश, अधिकार, गौरव और पारंपरिक मूल्यों का प्रतिनिधित्व करता है।")),
+        NakshatraData(11, Translatable("Purva Phalguni", "पूर्वा फाल्गुनी"), Translatable("Venus", "शुक्र"), Translatable("Front Legs of Bed", "बिस्तर के आगे के पैर"), Translatable("Fierce / Severe", "उग्र / कठोर"), Translatable("Ruled by Bhaga (God of Delight). Represents rest, relaxation, romance, and creative procreation.", "भग (आनंद के देवता) द्वारा शासित। विश्राम, रोमांस और रचनात्मक प्रजनन का प्रतिनिधित्व करता है।")),
+        NakshatraData(12, Translatable("Uttara Phalguni", "उत्तरा फाल्गुनी"), Translatable("Sun", "सूर्य"), Translatable("Back Legs of Bed", "बिस्तर के पीछे के पैर"), Translatable("Fixed / Constant", "स्थिर / ध्रुव"), Translatable("Ruled by Aryaman. Represents patronage, kindness, contracts, and happy marriage.", "अर्यमन द्वारा शासित। संरक्षण, दया, अनुबंध और सुखी विवाह का प्रतिनिधित्व करता है।")),
+        NakshatraData(13, Translatable("Hasta", "हस्त"), Translatable("Moon", "चंद्र"), Translatable("Hand / Fist", "हाथ / मुट्ठी"), Translatable("Swift / Light", "क्षिप्र / लघु"), Translatable("Ruled by Savitur (Sun God). Represents skill with hands, craftsmanship, laughter, and healing.", "सवितुर (सूर्य देव) द्वारा शासित। हाथों की कुशलता, शिल्प कौशल, हंसी और उपचार का प्रतिनिधित्व करता है।")),
+        NakshatraData(14, Translatable("Chitra", "चित्रा"), Translatable("Mars", "मंगल"), Translatable("Pearl / Jewel", "मोती / रत्न"), Translatable("Soft / Mild", "मृदु / कोमल"), Translatable("Ruled by Vishwakarma (Celestial Architect). Represents art, design, beauty, and construction.", "विश्वकर्मा (दिव्य वास्तुकार) द्वारा शासित। कला, डिजाइन, सौंदर्य और निर्माण का प्रतिनिधित्व करता है।")),
+        NakshatraData(15, Translatable("Swati", "स्वाति"), Translatable("Rahu", "राहु"), Translatable("Shoot of Plant", "पौधे का अंकुर"), Translatable("Movable / Temporary", "चर / अस्थायी"), Translatable("Ruled by Vayu (Wind). Represents independence, freedom, movement, and scattering like the wind.", "वायु देव द्वारा शासित। स्वतंत्रता, गति और हवा की तरह बिखरने का प्रतिनिधित्व करता है।")),
+        NakshatraData(16, Translatable("Vishakha", "विशाखा"), Translatable("Jupiter", "गुरु"), Translatable("Triumphal Arch", "विजय तोरण"), Translatable("Mixed / Sharp", "मिश्रित / तीक्ष्ण"), Translatable("Ruled by Indra and Agni. Represents purpose, ambition, focus, and achieving goals collectively.", "इंद्र और अग्नि द्वारा शासित। उद्देश्य, महत्वाकांक्षा, एकाग्रता और सामूहिक रूप से लक्ष्य प्राप्त करने का प्रतिनिधित्व करता है।")),
+        NakshatraData(17, Translatable("Anuradha", "अनुराधा"), Translatable("Saturn", "शनि"), Translatable("Lotus / Staff", "कमल / दंड"), Translatable("Soft / Mild", "मृदु / कोमल"), Translatable("Ruled by Mitra (Friendship). Represents devotion, loyalty, friendship, and success after delay.", "मित्र (मित्रता के देवता) द्वारा शासित। भक्ति, वफादारी, दोस्ती और देरी के बाद सफलता का प्रतिनिधित्व करता है।")),
+        NakshatraData(18, Translatable("Jyeshtha", "ज्येष्ठा"), Translatable("Mercury", "बुध"), Translatable("Earring / Umbrella", "कुंडल / छाता"), Translatable("Sharp / Dreadful", "तीक्ष्ण / भयानक"), Translatable("Ruled by Indra (King of Gods). Represents seniority, protection, courage, and overcoming enemies.", "इंद्र (देवताओं के राजा) द्वारा शासित। वरिष्ठता, सुरक्षा, साहस और शत्रुओं पर विजय का प्रतिनिधित्व करता है।")),
+        NakshatraData(19, Translatable("Mula", "मूल"), Translatable("Ketu", "केतु"), Translatable("Tied Roots", "बंधी हुई जड़ें"), Translatable("Sharp / Dreadful", "तीक्ष्ण / भयानक"), Translatable("Ruled by Nirriti (Destruction). Represents foundations, getting to the root, and breaking things apart.", "निरृति (विनाश की देवी) द्वारा शासित। नींव, जड़ तक पहुंचने और चीजों को तोड़ने का प्रतिनिधित्व करता है।")),
+        NakshatraData(20, Translatable("Purva Ashadha", "पूर्वाषाढ़ा"), Translatable("Venus", "शुक्र"), Translatable("Winnowing Fan", "सूप (अनाज साफ करने वाला)"), Translatable("Fierce / Severe", "उग्र / कठोर"), Translatable("Ruled by Apah (Water). Represents invincibility, emotions, purification, and declaring war.", "अपः (जल देवता) द्वारा शासित। अजयता, भावनाओं, शुद्धि और युद्ध की घोषणा का प्रतिनिधित्व करता है।")),
+        NakshatraData(21, Translatable("Uttara Ashadha", "उत्तराषाढ़ा"), Translatable("Sun", "सूर्य"), Translatable("Elephant Tusk", "हाथी का दांत"), Translatable("Fixed / Constant", "स्थिर / ध्रुव"), Translatable("Ruled by the Vishwadevas (Universal Gods). Represents permanent victory, dharma, and leadership.", "विश्वदेवों (ब्रह्मांडीय देवता) द्वारा शासित। स्थायी विजय, धर्म और नेतृत्व का प्रतिनिधित्व करता है।")),
+        NakshatraData(22, Translatable("Shravana", "श्रवण"), Translatable("Moon", "चंद्र"), Translatable("Ear / Three Footsteps", "कान / तीन पदचिह्न"), Translatable("Movable / Temporary", "चर / अस्थायी"), Translatable("Ruled by Vishnu. Represents listening, learning, oral tradition, and preserving knowledge.", "भगवान विष्णु द्वारा शासित। सुनने, सीखने, मौखिक परंपरा और ज्ञान को संरक्षित करने का प्रतिनिधित्व करता है।")),
+        NakshatraData(23, Translatable("Dhanishta", "धनिष्ठा"), Translatable("Mars", "मंगल"), Translatable("Drum / Flute", "ढोल / बांसुरी"), Translatable("Movable / Temporary", "चर / अस्थायी"), Translatable("Ruled by the Vasus (Elemental Gods). Represents wealth, rhythm, music, and fame.", "वसुओं (तत्वों के देवता) द्वारा शासित। धन, लय, संगीत और प्रसिद्धि का प्रतिनिधित्व करता है।")),
+        NakshatraData(24, Translatable("Shatabhisha", "शतभिषा"), Translatable("Rahu", "राहु"), Translatable("Empty Circle", "खाली वृत्त"), Translatable("Movable / Temporary", "चर / अस्थायी"), Translatable("Ruled by Varuna (Ocean God). Represents healing, secrecy, medicines, and 100 physicians.", "वरुण (महासागर के देवता) द्वारा शासित। उपचार, गोपनीयता, दवाओं और 100 चिकित्सकों का प्रतिनिधित्व करता है।")),
+        NakshatraData(25, Translatable("Purva Bhadrapada", "पूर्वभाद्रपदा"), Translatable("Jupiter", "गुरु"), Translatable("Sword / Two Faces", "तलवार / दो चेहरे"), Translatable("Fierce / Severe", "उग्र / कठोर"), Translatable("Ruled by Aja Ekapada (One-footed Goat). Represents fire, penance, and spiritual elevation through difficulty.", "अज एकपाद (एक पैर वाले बकरे) द्वारा शासित। अग्नि, तपस्या और कठिनाई के माध्यम से आध्यात्मिक उत्थान का प्रतिनिधित्व करता है।")),
+        NakshatraData(26, Translatable("Uttara Bhadrapada", "उत्तरभाद्रपदा"), Translatable("Saturn", "शनि"), Translatable("Twins / Snake in Water", "जुड़वाँ / पानी में सांप"), Translatable("Fixed / Constant", "स्थिर / ध्रुव"), Translatable("Ruled by Ahir Budhnya (Serpent of the Deep). Represents deep wisdom, rain, and kundalini.", "अह्र बुध्न्य (गहरे पानी के सर्प) द्वारा शासित। गहरे ज्ञान, वर्षा और कुंडली का प्रतिनिधित्व करता है।")),
+        NakshatraData(27, Translatable("Revati", "रेवती"), Translatable("Mercury", "बुध"), Translatable("Fish / Drum", "मछली / नगाड़ा"), Translatable("Soft / Mild", "मृदु / कोमल"), Translatable("Ruled by Pushan (Protector). Represents nourishment, safe travel, wealth, and the final journey.", "पूषन (रक्षक) द्वारा शासित। पोषण, सुरक्षित यात्रा, धन और अंतिम यात्रा का प्रतिनिधित्व करता है।"))
     )
 
     val stellarObjects = listOf(
         StellarObjectData(
-            Translatable("Nebula", "निहारिका"),
-            "Birth",
-            Translatable(
-                "A giant cloud of dust and gas in space. Gravity pulls the dust and gas together to form stars. It is the cosmic nursery.",
-                "अंतरिक्ष में धूल और गैस का एक विशाल बादल। गुरुत्वाकर्षण धूल और गैस को एक साथ खींचकर तारों का निर्माण करता है। यह ब्रह्मांडीय नर्सरी है।"
-            ),
-            Translatable(
-                "Hiranyagarbha (The Golden Womb). The source of all creation described in Rig Veda.",
-                "हिरण्यगर्भ (स्वर्ण गर्भ)। ऋग्वेद में वर्णित समस्त सृष्टि का स्रोत।"
-            ),
+            Translatable("Nebula", "निहारिका"), "Birth",
+            Translatable("A giant cloud of dust and gas in space. Gravity pulls the dust and gas together to form stars. It is the cosmic nursery.", "अंतरिक्ष में धूल और गैस का एक विशाल बादल। गुरुत्वाकर्षण धूल और गैस को एक साथ खींचकर तारों का निर्माण करता है। यह ब्रह्मांडीय नर्सरी है।"),
+            Translatable("Hiranyagarbha (The Golden Womb). The source of all creation described in Rig Veda.", "हिरण्यगर्भ (स्वर्ण गर्भ)। ऋग्वेद में वर्णित समस्त सृष्टि का स्रोत।"),
             Color(0xFF8E24AA) // Purple
         ),
         StellarObjectData(
-            Translatable("Protostar", "आदितारा"),
-            "Formation",
-            Translatable(
-                "A contracting mass of gas that represents an early stage in the formation of a star, before nucleosynthesis has begun.",
-                "गैस का एक सिकुड़ता हुआ द्रव्यमान जो तारे के निर्माण के शुरुआती चरण का प्रतिनिधित्व करता है, इससे पहले कि नाभिकीय संलयन शुरू हो।"
-            ),
+            Translatable("Protostar", "आदितारा"), "Formation",
+            Translatable("A contracting mass of gas that represents an early stage in the formation of a star, before nucleosynthesis has begun.", "गैस का एक सिकुड़ता हुआ द्रव्यमान जो तारे के निर्माण के शुरुआती चरण का प्रतिनिधित्व करता है, इससे पहले कि नाभिकीय संलयन शुरू हो।"),
             null,
             Color(0xFFFF9800) // Orange
         ),
         StellarObjectData(
-            Translatable("Main Sequence Star", "मुख्य तारा"),
-            "Stable",
-            Translatable(
-                "A stable star that is fusing hydrogen into helium in its core, releasing massive energy. Our Sun is a prime example.",
-                "एक स्थिर तारा जो अपने कोर में हाइड्रोजन को हीलियम में बदल रहा है, जिससे भारी ऊर्जा निकलती है। हमारा सूर्य इसका एक प्रमुख उदाहरण है।"
-            ),
+            Translatable("Main Sequence Star", "मुख्य तारा"), "Stable",
+            Translatable("A stable star that is fusing hydrogen into helium in its core, releasing massive energy. Our Sun is a prime example.", "एक स्थिर तारा जो अपने कोर में हाइड्रोजन को हीलियम में बदल रहा है, जिससे भारी ऊर्जा निकलती है। हमारा सूर्य इसका एक प्रमुख उदाहरण है।"),
             Translatable("Surya / Aditya (The Sustainer)", "सूर्य / आदित्य (पालनकर्ता)"),
             Color(0xFFFFC107) // Amber/Gold
         ),
         StellarObjectData(
-            Translatable("Red Giant", "लाल दानव"),
-            "Aging",
-            Translatable(
-                "A dying star in the last stages of stellar evolution. It runs out of hydrogen fuel and expands to a massive size, engulfing planets.",
-                "तारकीय विकास के अंतिम चरणों में एक मरता हुआ तारा। इसका हाइड्रोजन ईंधन खत्म हो जाता है और यह विशाल आकार में फैल जाता है, ग्रहों को निगल जाता है।"
-            ),
+            Translatable("Red Giant", "लाल दानव"), "Aging",
+            Translatable("A dying star in the last stages of stellar evolution. It runs out of hydrogen fuel and expands to a massive size, engulfing planets.", "तारकीय विकास के अंतिम चरणों में एक मरता हुआ तारा। इसका हाइड्रोजन ईंधन खत्म हो जाता है और यह विशाल आकार में फैल जाता है, ग्रहों को निगल जाता है।"),
             Translatable("Vriddha Agni (Aged Fire)", "वृद्ध अग्नि"),
             Color(0xFFD32F2F) // Red
         ),
         StellarObjectData(
-            Translatable("Supernova", "महाविस्फोट"),
-            "Explosion",
-            Translatable(
-                "A powerful and luminous stellar explosion. This transient astronomical event occurs during the last evolutionary stages of a massive star.",
-                "एक शक्तिशाली और चमकदार तारकीय विस्फोट। यह अस्थायी खगोलीय घटना एक विशाल तारे के अंतिम विकास चरणों के दौरान होती है।"
-            ),
+            Translatable("Supernova", "महाविस्फोट"), "Explosion",
+            Translatable("A powerful and luminous stellar explosion. This transient astronomical event occurs during the last evolutionary stages of a massive star.", "एक शक्तिशाली और चमकदार तारकीय विस्फोट। यह अस्थायी खगोलीय घटना एक विशाल तारे के अंतिम विकास चरणों के दौरान होती है।"),
             Translatable("Pralaya / Rudra Tandava (Dance of Destruction)", "प्रलय / रुद्र तांडव (विनाश का नृत्य)"),
             Color(0xFFC62828) // Deep Red
         ),
         StellarObjectData(
-            Translatable("Neutron Star", "न्यूट्रॉन तारा"),
-            "Remnant",
-            Translatable(
-                "Collapsed core of a massive supergiant star. It is incredibly dense; a sugar-cube-sized amount of neutron star material would weigh a billion tons.",
-                "एक विशाल महाकाय तारे का ढह गया कोर। यह अविश्वसनीय रूप से घना है; एक चीनी के टुकड़े के आकार के न्यूट्रॉन तारे का वजन एक अरब टन होगा।"
-            ),
+            Translatable("Neutron Star", "न्यूट्रॉन तारा"), "Remnant",
+            Translatable("Collapsed core of a massive supergiant star. It is incredibly dense; a sugar-cube-sized amount of neutron star material would weigh a billion tons.", "एक विशाल महाकाय तारे का ढह गया कोर। यह अविश्वसनीय रूप से घना है; एक चीनी के टुकड़े के आकार के न्यूट्रॉन तारे का वजन एक अरब टन होगा।"),
             Translatable("Vajra (The Indestructible Thunderbolt)", "वज्र (अविनाशी अस्त्र)"),
             Color(0xFF039BE5) // Light Blue
         ),
         StellarObjectData(
-            Translatable("Black Hole", "कृष्ण विवर"),
-            "Singularity",
-            Translatable(
-                "A region of spacetime where gravity is so strong that nothing—no particles or even electromagnetic radiation such as light—can escape from it.",
-                "स्पेस-टाइम का एक क्षेत्र जहां गुरुत्वाकर्षण इतना मजबूत होता है कि कुछ भी—कोई कण या प्रकाश भी—इससे बच नहीं सकता।"
-            ),
+            Translatable("Black Hole", "कृष्ण विवर"), "Singularity",
+            Translatable("A region of spacetime where gravity is so strong that nothing—no particles or even electromagnetic radiation such as light—can escape from it.", "स्पेस-टाइम का एक क्षेत्र जहां गुरुत्वाकर्षण इतना मजबूत होता है कि कुछ भी—कोई कण या प्रकाश भी—इससे बच नहीं सकता।"),
             Translatable("Mahakala (The Great Time / The End)", "महाकाल (समय का अंत)"),
             Color(0xFF455A64) // Blue Gray
         ),
         StellarObjectData(
-            Translatable("Dark Matter", "अदृश्य पदार्थ"),
-            "Invisible",
-            Translatable(
-                "A hypothetical form of matter that is thought to account for approximately 85% of the matter in the universe. It is invisible but has gravity.",
-                "पदार्थ का एक काल्पनिक रूप जो ब्रह्मांड में लगभग 85% पदार्थ का हिस्सा माना जाता है। यह अदृश्य है लेकिन इसमें गुरुत्वाकर्षण है।"
-            ),
+            Translatable("Dark Matter", "अदृश्य पदार्थ"), "Invisible",
+            Translatable("A hypothetical form of matter that is thought to account for approximately 85% of the matter in the universe. It is invisible but has gravity.", "पदार्थ का एक काल्पनिक रूप जो ब्रह्मांड में लगभग 85% पदार्थ का हिस्सा माना जाता है। यह अदृश्य है लेकिन इसमें गुरुत्वाकर्षण है।"),
             Translatable("Maya / Avyakta (The Unmanifest Illusion)", "माया / अव्यक्त (अप्रकट भ्रम)"),
             Color(0xFF607D8B) // Slate
         )
@@ -653,120 +370,22 @@ object CosmicRepo {
 
     val lokas = listOf(
         // --- UPPER WORLDS (URDHVA LOKAS) ---
-        LokaData(
-            Translatable("Satyaloka", "सत्यलोक"),
-            Translatable(
-                "The realm of Brahma, the Creator. The highest plane of existence characterized by truth and pure consciousness. One reaches here after intense spiritual evolution.",
-                "ब्रह्मा का निवास। सत्य और शुद्ध चेतना से युक्त अस्तित्व का उच्चतम स्तर। गहन आध्यात्मिक विकास के बाद ही कोई यहाँ पहुँचता है।"
-            ),
-            true
-        ),
-        LokaData(
-            Translatable("Tapoloka", "तपोलोक"),
-            Translatable(
-                "The realm of Tapas (Penance). Inhabited by immortal sages (Vairagis) who perform intense meditation and are untouched by cosmic destruction.",
-                "तपस्या का लोक। यहाँ अमर ऋषि (वैरागी) निवास करते हैं जो कठोर ध्यान करते हैं और ब्रह्मांडीय विनाश से अछूते रहते हैं।"
-            ),
-            true
-        ),
-        LokaData(
-            Translatable("Janaloka", "जनलोक"),
-            Translatable(
-                "The realm of the Sons of Brahma (Kumara Sages). A place of immense delight, purity, and celibacy.",
-                "ब्रह्मा के पुत्रों (सनत कुमारों) का लोक। यह अपार आनंद, पवित्रता और ब्रह्मचर्य का स्थान है।"
-            ),
-            true
-        ),
-        LokaData(
-            Translatable("Maharloka", "महर्लोक"),
-            Translatable(
-                "The abode of great saints and rishis like Markandeya who move here to survive the destruction of the lower worlds.",
-                "महान संतों और ऋषियों (जैसे मार्कंडेय) का निवास, जो निचले लोकों के विनाश से बचने के लिए यहाँ चले आते हैं।"
-            ),
-            true
-        ),
-        LokaData(
-            Translatable("Swargaloka", "स्वर्गलोक"),
-            Translatable(
-                "Heaven. The realm of Indra and the Devas, filled with celestial gardens (Nandana), nectar (Soma), and sensory pleasures.",
-                "स्वर्ग। इंद्र और देवताओं का लोक, जो दिव्य उद्यानों (नंदन), अमृत (सोम) और इंद्रिय सुखों से भरा है।"
-            ),
-            true
-        ),
-        LokaData(
-            Translatable("Bhuvarloka", "भुवर्लोक"),
-            Translatable(
-                "The atmospheric space between Earth and the Sun. Abode of semi-divine beings (Siddhas, Yakshas) and spirits.",
-                "पृथ्वी और सूर्य के बीच का वायुमंडलीय स्थान। यह सिद्धों, यक्षों और अर्ध-दिव्य प्राणियों का निवास स्थान है।"
-            ),
-            true
-        ),
-        LokaData(
-            Translatable("Bhuloka", "भूलोक"),
-            Translatable(
-                "The Earth plane. The realm of physical matter, mortal beings, and the active balance of karma.",
-                "पृथ्वी लोक। भौतिक पदार्थ, नश्वर प्राणियों और कर्म के सक्रिय संतुलन का क्षेत्र।"
-            ),
-            true
-        ),
+        LokaData(Translatable("Satyaloka", "सत्यलोक"), Translatable("The realm of Brahma, the Creator. The highest plane of existence characterized by truth and pure consciousness. One reaches here after intense spiritual evolution.", "ब्रह्मा का निवास। सत्य और शुद्ध चेतना से युक्त अस्तित्व का उच्चतम स्तर। गहन आध्यात्मिक विकास के बाद ही कोई यहाँ पहुँचता है।"), true),
+        LokaData(Translatable("Tapoloka", "तपोलोक"), Translatable("The realm of Tapas (Penance). Inhabited by immortal sages (Vairagis) who perform intense meditation and are untouched by cosmic destruction.", "तपस्या का लोक। यहाँ अमर ऋषि (वैरागी) निवास करते हैं जो कठोर ध्यान करते हैं और ब्रह्मांडीय विनाश से अछूते रहते हैं।"), true),
+        LokaData(Translatable("Janaloka", "जनलोक"), Translatable("The realm of the Sons of Brahma (Kumara Sages). A place of immense delight, purity, and celibacy.", "ब्रह्मा के पुत्रों (सनत कुमारों) का लोक। यह अपार आनंद, पवित्रता और ब्रह्मचर्य का स्थान है।"), true),
+        LokaData(Translatable("Maharloka", "महर्लोक"), Translatable("The abode of great saints and rishis like Markandeya who move here to survive the destruction of the lower worlds.", "महान संतों और ऋषियों (जैसे मार्कंडेय) का निवास, जो निचले लोकों के विनाश से बचने के लिए यहाँ चले आते हैं।"), true),
+        LokaData(Translatable("Swargaloka", "स्वर्गलोक"), Translatable("Heaven. The realm of Indra and the Devas, filled with celestial gardens (Nandana), nectar (Soma), and sensory pleasures.", "स्वर्ग। इंद्र और देवताओं का लोक, जो दिव्य उद्यानों (नंदन), अमृत (सोम) और इंद्रिय सुखों से भरा है।"), true),
+        LokaData(Translatable("Bhuvarloka", "भुवर्लोक"), Translatable("The atmospheric space between Earth and the Sun. Abode of semi-divine beings (Siddhas, Yakshas) and spirits.", "पृथ्वी और सूर्य के बीच का वायुमंडलीय स्थान। यह सिद्धों, यक्षों और अर्ध-दिव्य प्राणियों का निवास स्थान है।"), true),
+        LokaData(Translatable("Bhuloka", "भूलोक"), Translatable("The Earth plane. The realm of physical matter, mortal beings, and the active balance of karma.", "पृथ्वी लोक। भौतिक पदार्थ, नश्वर प्राणियों और कर्म के सक्रिय संतुलन का क्षेत्र।"), true),
 
         // --- LOWER WORLDS (ADHO LOKAS) ---
-        LokaData(
-            Translatable("Atala", "अतल"),
-            Translatable(
-                "First lower world. Ruled by Bala, son of Maya. A place of seduction, mystic powers, and illusion.",
-                "प्रथम पाताल। माया के पुत्र बाला द्वारा शासित। यह मोह, रहस्यमयी शक्तियों और भ्रम का स्थान है।"
-            ),
-            false
-        ),
-        LokaData(
-            Translatable("Vitala", "वितल"),
-            Translatable(
-                "Ruled by Lord Shiva as Hatakeshwara. Residents here are adorned with gold from the Hataki river and live in pleasure.",
-                "हाटकेश्वर रूप में भगवान शिव द्वारा शासित। यहाँ के निवासी हाटकी नदी के सोने से सजे रहते हैं और विलास में जीते हैं।"
-            ),
-            false
-        ),
-        LokaData(
-            Translatable("Sutala", "सुतल"),
-            Translatable(
-                "Ruled by the pious Demon King Bali. It is said to be more opulent than Heaven due to Lord Vishnu's blessing.",
-                "पवित्र असुर राजा बलि द्वारा शासित। भगवान विष्णु के आशीर्वाद के कारण इसे स्वर्ग से भी अधिक वैभवशाली कहा जाता है।"
-            ),
-            false
-        ),
-        LokaData(
-            Translatable("Talatala", "तलातल"),
-            Translatable(
-                "The realm of the Architect Maya Danava. Known for advanced magic, technology, and sorcery.",
-                "वास्तुकार माया दानव का क्षेत्र। यह उन्नत जादू, तकनीक और तंत्र-मंत्र के लिए जाना जाता है।"
-            ),
-            false
-        ),
-        LokaData(
-            Translatable("Mahatala", "महातल"),
-            Translatable(
-                "The abode of the great many-hooded Nagas (Serpents) who live in peace and luxury, devoid of fear.",
-                "महान बहु-फन वाले नागों का निवास जो बिना किसी भय के शांति और विलासिता में रहते हैं।"
-            ),
-            false
-        ),
-        LokaData(
-            Translatable("Rasatala", "रसातल"),
-            Translatable(
-                "Home of the Danavas and Daityas (Demons). They are powerful enemies of the Devas and live in burrows.",
-                "दानवों और दैत्यों का घर। वे देवताओं के शक्तिशाली शत्रु हैं और यहाँ बिलों में रहते हैं।"
-            ),
-            false
-        ),
-        LokaData(
-            Translatable("Patala", "पाताल"),
-            Translatable(
-                "The lowest realm, ruled by Vasuki, King of Nagas. It is illuminated solely by the gems on the hoods of serpents.",
-                "सबसे निचला लोक, नागराज वासुकी द्वारा शासित। यह केवल नागों के फनों पर स्थित मणियों के प्रकाश से प्रकाशित होता है।"
-            ),
-            false
-        )
+        LokaData(Translatable("Atala", "अतल"), Translatable("First lower world. Ruled by Bala, son of Maya. A place of seduction, mystic powers, and illusion.", "प्रथम पाताल। माया के पुत्र बाला द्वारा शासित। यह मोह, रहस्यमयी शक्तियों और भ्रम का स्थान है।"), false),
+        LokaData(Translatable("Vitala", "वितल"), Translatable("Ruled by Lord Shiva as Hatakeshwara. Residents here are adorned with gold from the Hataki river and live in pleasure.", "हाटकेश्वर रूप में भगवान शिव द्वारा शासित। यहाँ के निवासी हाटकी नदी के सोने से सजे रहते हैं और विलास में जीते हैं।"), false),
+        LokaData(Translatable("Sutala", "सुतल"), Translatable("Ruled by the pious Demon King Bali. It is said to be more opulent than Heaven due to Lord Vishnu's blessing.", "पवित्र असुर राजा बलि द्वारा शासित। भगवान विष्णु के आशीर्वाद के कारण इसे स्वर्ग से भी अधिक वैभवशाली कहा जाता है।"), false),
+        LokaData(Translatable("Talatala", "तलातल"), Translatable("The realm of the Architect Maya Danava. Known for advanced magic, technology, and sorcery.", "वास्तुकार माया दानव का क्षेत्र। यह उन्नत जादू, तकनीक और तंत्र-मंत्र के लिए जाना जाता है।"), false),
+        LokaData(Translatable("Mahatala", "महातल"), Translatable("The abode of the great many-hooded Nagas (Serpents) who live in peace and luxury, devoid of fear.", "महान बहु-फन वाले नागों का निवास जो बिना किसी भय के शांति और विलासिता में रहते हैं।"), false),
+        LokaData(Translatable("Rasatala", "रसातल"), Translatable("Home of the Danavas and Daityas (Demons). They are powerful enemies of the Devas and live in burrows.", "दानवों और दैत्यों का घर। वे देवताओं के शक्तिशाली शत्रु हैं और यहाँ बिलों में रहते हैं।"), false),
+        LokaData(Translatable("Patala", "पाताल"), Translatable("The lowest realm, ruled by Vasuki, King of Nagas. It is illuminated solely by the gems on the hoods of serpents.", "सबसे निचला लोक, नागराज वासुकी द्वारा शासित। यह केवल नागों के फनों पर स्थित मणियों के प्रकाश से प्रकाशित होता है।"), false)
     )
 
     val choghadiyaList = listOf(
@@ -857,15 +476,12 @@ class StarScreen {
         // --- STATE FOR LANGUAGE TOGGLE ---
         var isHindi by remember { mutableStateOf(false) }
 
-        // Theme Constants
-        val bgPrimary = Color(0xFFFAFAFA)
-        val textSecondary = Color(0xFF757575)
-        val accentColor = Color(0xFF1A237E)
-
+        // --- DYNAMIC THEME COLORS ---
+        val colors = getStarThemeColors()
         val scrollState = androidx.compose.foundation.lazy.rememberLazyListState()
 
         Scaffold(
-            containerColor = bgPrimary,
+            containerColor = colors.background,
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {
@@ -875,13 +491,13 @@ class StarScreen {
                                 style = MaterialTheme.typography.titleLarge,
                                 fontFamily = FontFamily.Serif,
                                 letterSpacing = 4.sp,
-                                color = accentColor,
+                                color = colors.accentPrimary,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 if (isHindi) "ब्रह्मांडीय विश्वकोश" else "COSMIC ENCYCLOPEDIA",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = textSecondary,
+                                color = colors.textSecondary,
                                 letterSpacing = 2.sp
                             )
                         }
@@ -892,12 +508,12 @@ class StarScreen {
                             Text(
                                 text = if (isHindi) "EN" else "HI",
                                 fontWeight = FontWeight.Bold,
-                                color = accentColor
+                                color = colors.accentPrimary
                             )
                         }
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                        containerColor = Color.White
+                        containerColor = colors.surface
                     ),
                     modifier = Modifier.shadow(elevation = 4.dp)
                 )
@@ -917,31 +533,33 @@ class StarScreen {
                 item {
                     TopBannerImage()
                     Spacer(modifier = Modifier.height(16.dp))
-                    PhilosophyCard(isHindi)
+                    PhilosophyCard(isHindi, colors)
                 }
 
                 // --- 1. NAVAGRAHAS ---
                 item {
                     SectionHeader(
                         if (isHindi) "नवग्रह" else "NAVAGRAHAS",
-                        if (isHindi) "9 ब्रह्मांडीय प्रभावक" else "The 9 Cosmic Influencers"
+                        if (isHindi) "9 ब्रह्मांडीय प्रभावक" else "The 9 Cosmic Influencers",
+                        colors
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    NavagrahaRow(isHindi)
+                    NavagrahaRow(isHindi, colors)
                 }
 
                 item {
-                    WarningCard(isHindi)
+                    WarningCard(isHindi, colors)
                 }
 
                 // --- 2. NAKSHATRAS ---
                 item {
                     SectionHeader(
                         if (isHindi) "नक्षत्र" else "NAKSHATRAS",
-                        if (isHindi) "27 चंद्र भवन" else "The 27 Lunar Mansions"
+                        if (isHindi) "27 चंद्र भवन" else "The 27 Lunar Mansions",
+                        colors
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    NakshatraGrid(isHindi)
+                    NakshatraGrid(isHindi, colors)
                 }
 
                 // --- NEW DATA ADDITIONS ---
@@ -950,12 +568,13 @@ class StarScreen {
                 item {
                     SectionHeader(
                         if (isHindi) "नक्षत्र विस्तृत विवरण" else "NAKSHATRAS RICH DETAILS",
-                        if (isHindi) "27 नक्षत्रों की जानकारी" else "Detailed info on 27 Nakshatras"
+                        if (isHindi) "27 नक्षत्रों की जानकारी" else "Detailed info on 27 Nakshatras",
+                        colors
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 items(CosmicRepo.nakshatrasRichList) { n ->
-                    RichDetailCard(n, isHindi)
+                    RichDetailCard(n, isHindi, colors)
                     Spacer(Modifier.height(8.dp))
                 }
 
@@ -963,22 +582,24 @@ class StarScreen {
                 item {
                     SectionHeader(
                         if (isHindi) "चौघड़िया" else "CHOGHADIYA",
-                        if (isHindi) "समय स्लॉट" else "Time Slots"
+                        if (isHindi) "समय स्लॉट" else "Time Slots",
+                        colors
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    CosmicTermGridCard(CosmicRepo.choghadiyaList, isHindi)
+                    CosmicTermGridCard(CosmicRepo.choghadiyaList, isHindi, colors)
                 }
 
                 // NAVAGRAHA RICH LIST
                 item {
                     SectionHeader(
                         if (isHindi) "नवग्रह विस्तृत विवरण" else "NAVAGRAHA RICH DETAILS",
-                        if (isHindi) "9 ज्योतिषीय ग्रहों की जानकारी" else "Detailed info on 9 Astrological Planets"
+                        if (isHindi) "9 ज्योतिषीय ग्रहों की जानकारी" else "Detailed info on 9 Astrological Planets",
+                        colors
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 items(CosmicRepo.navagrahaList) { n ->
-                    RichDetailCard(n, isHindi)
+                    RichDetailCard(n, isHindi, colors)
                     Spacer(Modifier.height(8.dp))
                 }
 
@@ -986,12 +607,13 @@ class StarScreen {
                 item {
                     SectionHeader(
                         if (isHindi) "आधिकारिक ग्रह" else "OFFICIAL PLANETS",
-                        if (isHindi) "सौर मंडल के ग्रह (नासा)" else "Solar System Planets (NASA)"
+                        if (isHindi) "सौर मंडल के ग्रह (नासा)" else "Solar System Planets (NASA)",
+                        colors
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 items(CosmicRepo.officialPlanetsList) { p ->
-                    RichDetailCard(p, isHindi)
+                    RichDetailCard(p, isHindi, colors)
                     Spacer(Modifier.height(8.dp))
                 }
 
@@ -999,12 +621,13 @@ class StarScreen {
                 item {
                     SectionHeader(
                         if (isHindi) "राशियां" else "RASHIS",
-                        if (isHindi) "12 राशियां" else "The 12 Zodiac Signs"
+                        if (isHindi) "12 राशियां" else "The 12 Zodiac Signs",
+                        colors
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 items(CosmicRepo.rashiRichList) { r ->
-                    RichDetailCard(r, isHindi)
+                    RichDetailCard(r, isHindi, colors)
                     Spacer(Modifier.height(8.dp))
                 }
 
@@ -1012,30 +635,33 @@ class StarScreen {
                 item {
                     SectionHeader(
                         if (isHindi) "तारकीय वस्तुएं" else "STELLAR OBJECTS",
-                        if (isHindi) "नासा विज्ञान और वैदिक समानताएं" else "NASA Science & Vedic Parallels"
+                        if (isHindi) "नासा विज्ञान और वैदिक समानताएं" else "NASA Science & Vedic Parallels",
+                        colors
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    StellarEvolutionList(isHindi)
+                    StellarEvolutionList(isHindi, colors)
                 }
 
                 // --- 4. COSMOLOGY PHILOSOPHY ---
                 item {
                     SectionHeader(
                         if (isHindi) "ब्रह्मांडीय दर्शन" else "COSMIC PHILOSOPHY",
-                        if (isHindi) "ब्रह्मांड कैसे सोचता है" else "How the Universe Thinks"
+                        if (isHindi) "ब्रह्मांड कैसे सोचता है" else "How the Universe Thinks",
+                        colors
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    PhilosophyGrid(isHindi)
+                    PhilosophyGrid(isHindi, colors)
                 }
 
                 // --- 5. LOKAS ---
                 item {
                     SectionHeader(
                         if (isHindi) "लोक" else "LOKAS",
-                        if (isHindi) "वास्तविकता के 14 आयाम" else "The 14 Dimensions of Reality"
+                        if (isHindi) "वास्तविकता के 14 आयाम" else "The 14 Dimensions of Reality",
+                        colors
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    LokaDiagram(isHindi)
+                    LokaDiagram(isHindi, colors)
                 }
 
                 // --- FOOTER ---
@@ -1044,7 +670,7 @@ class StarScreen {
                         if (isHindi) "\"आप ब्रह्मांड में नहीं हैं। ब्रह्मांड आपके भीतर है।\"" else "\"You are not in the universe. The universe is inside you.\"",
                         modifier = Modifier.fillMaxWidth().padding(top = 32.dp, bottom = 64.dp),
                         textAlign = TextAlign.Center,
-                        color = textSecondary,
+                        color = colors.textSecondary,
                         fontStyle = FontStyle.Italic,
                         fontFamily = FontFamily.Serif
                     )
@@ -1058,22 +684,22 @@ class StarScreen {
     // ==========================================
 
     @Composable
-    private fun SectionHeader(title: String, subtitle: String) {
+    private fun SectionHeader(title: String, subtitle: String, colors: StarThemeColors) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineSmall,
-                color = Color(0xFF1A237E),
+                color = colors.accentPrimary,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF546E7A)
+                color = colors.textSecondary
             )
             Divider(
-                color = Color(0xFFE0E0E0),
+                color = colors.divider,
                 thickness = 1.dp,
                 modifier = Modifier.padding(top = 8.dp)
             )
@@ -1088,7 +714,7 @@ class StarScreen {
             Dialog(
                 onDismissRequest = { isImageExpanded.value = false },
                 properties = DialogProperties(
-                    usePlatformDefaultWidth = false, // Critical: Removes default Dialog margins
+                    usePlatformDefaultWidth = false,
                     dismissOnClickOutside = true
                 )
             ) {
@@ -1096,7 +722,7 @@ class StarScreen {
                     modifier = Modifier
                         .fillMaxSize()
                         .background(Color.Black.copy(alpha = 0.9f))
-                        .clickable { isImageExpanded.value = false }, // Close on tap anywhere
+                        .clickable { isImageExpanded.value = false },
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -1104,11 +730,10 @@ class StarScreen {
                         contentDescription = "Banner Expanded",
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp), // Keeps it from touching the extreme edges of the screen
+                            .padding(16.dp),
                         contentScale = ContentScale.Fit
                     )
 
-                    // Optional: Adds the clean close button to the top right corner
                     IconButton(
                         onClick = { isImageExpanded.value = false },
                         modifier = Modifier
@@ -1130,18 +755,19 @@ class StarScreen {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(200.dp)
-                .clickable { isImageExpanded.value = true }, // Opens image on click
+                .clickable { isImageExpanded.value = true },
             shape = RoundedCornerShape(16.dp),
             elevation = CardDefaults.cardElevation(4.dp)
         ) {
             Image(
-                painter = painterResource(R.drawable.ayrxqaman9rmt0cw1qkv2we31g), // Replace with your actual resource
+                painter = painterResource(R.drawable.ayrxqaman9rmt0cw1qkv2we31g),
                 contentDescription = "Banner",
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
         }
     }
+
     @Composable
     fun NebulaImage() {
         Card(modifier = Modifier.fillMaxWidth().height(300.dp), shape = RoundedCornerShape(16.dp)) {
@@ -1180,19 +806,19 @@ class StarScreen {
     }
 
     @Composable
-    private fun PhilosophyCard(isHindi: Boolean) {
+    private fun PhilosophyCard(isHindi: Boolean, colors: StarThemeColors) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFE8EAF6)),
+            colors = CardDefaults.cardColors(containerColor = colors.highlightBg),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFF3949AB), modifier = Modifier.size(36.dp))
+                Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = colors.accentPrimary, modifier = Modifier.size(36.dp))
                 Spacer(modifier = Modifier.width(16.dp))
                 Column {
                     Text(
                         if(isHindi) "दो दृष्टिकोण, एक सत्य" else "Two Views, One Truth",
-                        color = Color(0xFF1A237E),
+                        color = colors.textMain,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium
                     )
@@ -1200,7 +826,7 @@ class StarScreen {
                     Text(
                         if(isHindi) "आधुनिक विज्ञान पूछता है: \"यह किस चीज से बना है?\"\nहिंदू ब्रह्मांड विज्ञान पूछता है: \"यह वास्तविकता का कौन सा स्तर है?\""
                         else "Modern Science asks: \"What is it made of?\"\nHindu Cosmology asks: \"What level of reality is it?\"",
-                        color = Color(0xFF424242),
+                        color = colors.textSecondary,
                         style = MaterialTheme.typography.bodyMedium,
                         lineHeight = 18.sp
                     )
@@ -1210,45 +836,45 @@ class StarScreen {
     }
 
     @Composable
-    private fun NavagrahaRow(isHindi: Boolean) {
+    private fun NavagrahaRow(isHindi: Boolean, colors: StarThemeColors) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             items(CosmicRepo.navagrahas) { graha ->
-                GrahaCard(graha, isHindi)
+                GrahaCard(graha, isHindi, colors)
             }
         }
     }
 
     @Composable
-    private fun GrahaCard(graha: GrahaData, isHindi: Boolean) {
-        val accentColor = if(graha.isShadow) Color(0xFFD32F2F) else Color(0xFF3F51B5)
+    private fun GrahaCard(graha: GrahaData, isHindi: Boolean, colors: StarThemeColors) {
+        val nodeAccent = if(graha.isShadow) Color(0xFFD32F2F) else colors.accentPrimary
         Card(
             modifier = Modifier.width(200.dp).height(270.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = colors.surface),
             elevation = CardDefaults.cardElevation(2.dp),
-            border = BorderStroke(1.dp, Color(0xFFEEEEEE))
+            border = BorderStroke(1.dp, colors.divider)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(accentColor))
+                    Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(nodeAccent))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         if(isHindi) graha.name.hi else graha.name.en.uppercase(),
-                        color = Color.Black,
+                        color = colors.textMain,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
 
-                Divider(color = Color(0xFFEEEEEE), modifier = Modifier.padding(vertical = 12.dp))
+                Divider(color = colors.divider, modifier = Modifier.padding(vertical = 12.dp))
 
-                LabelValue("Name", if(isHindi) graha.modernName.hi else graha.modernName.en)
-                LabelValue("Deity", if(isHindi) graha.deity.hi else graha.deity.en)
-                LabelValue("Role", if(isHindi) graha.role.hi else graha.role.en, Color(0xFF1565C0))
+                LabelValue("Name", if(isHindi) graha.modernName.hi else graha.modernName.en, colors)
+                LabelValue("Deity", if(isHindi) graha.deity.hi else graha.deity.en, colors)
+                LabelValue("Role", if(isHindi) graha.role.hi else graha.role.en, colors, colors.accentPrimary)
 
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
                     if(isHindi) graha.description.hi else graha.description.en,
-                    color = Color(0xFF616161),
+                    color = colors.textSecondary,
                     fontSize = 11.sp,
                     lineHeight = 14.sp,
                     maxLines = 3,
@@ -1259,25 +885,25 @@ class StarScreen {
     }
 
     @Composable
-    private fun WarningCard(isHindi: Boolean) {
+    private fun WarningCard(isHindi: Boolean, colors: StarThemeColors) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE)),
+            colors = CardDefaults.cardColors(containerColor = colors.warningBg),
             modifier = Modifier.fillMaxWidth(),
-            border = BorderStroke(1.dp, Color(0xFFFFCDD2))
+            border = BorderStroke(1.dp, colors.warningBorder)
         ) {
             Row(modifier = Modifier.padding(12.dp)) {
-                Icon(Icons.Filled.Warning, contentDescription = null, tint = Color(0xFFD32F2F))
+                Icon(Icons.Filled.Warning, contentDescription = null, tint = colors.warningBorder)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
                         if(isHindi) "नोट: राहु और केतु" else "NOTE: Rahu & Ketu",
-                        color = Color(0xFFB71C1C),
+                        color = colors.warningBorder,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         if(isHindi) "ये भौतिक ग्रह नहीं हैं, बल्कि छाया ग्रह हैं जहां ग्रहण होते हैं। वैदिक ज्योतिष में ये भौतिक ग्रहों से अधिक शक्तिशाली हैं।"
                         else "These are not physical planets (Grahas), but shadow nodes where eclipses occur. In Vedic astrology, they are more powerful than physical planets.",
-                        color = Color(0xFFC62828),
+                        color = colors.textMain,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -1286,11 +912,12 @@ class StarScreen {
     }
 
     @Composable
-    private fun NakshatraGrid(isHindi: Boolean) {
+    private fun NakshatraGrid(isHindi: Boolean, colors: StarThemeColors) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = colors.surface),
             elevation = CardDefaults.cardElevation(2.dp),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, colors.divider)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 CosmicRepo.nakshatras.forEachIndexed { index, star ->
@@ -1301,9 +928,9 @@ class StarScreen {
                     ) {
                         // Left: Name
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Text("${star.sequence}.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.width(24.dp))
+                            Text("${star.sequence}.", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(24.dp))
                             Column {
-                                Text(if(isHindi) star.name.hi else star.name.en, color = Color.Black, fontWeight = FontWeight.SemiBold)
+                                Text(if(isHindi) star.name.hi else star.name.en, color = colors.textMain, fontWeight = FontWeight.SemiBold)
                             }
                         }
 
@@ -1311,22 +938,22 @@ class StarScreen {
                         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                             Text(
                                 text = if (isHindi) star.symbol.hi else star.symbol.en,
-                                color = Color(0xFF7B1FA2),
+                                color = colors.accentPrimary,
                                 fontSize = 12.sp,
                                 textAlign = TextAlign.End
                             )
                             Text(
                                 text = if (isHindi) star.quality.hi else star.quality.en,
-                                color = Color.Gray,
+                                color = colors.textSecondary,
                                 fontSize = 10.sp,
                                 textAlign = TextAlign.End
                             )
                         }
-                        // Right: Ruler (With proper Translatable Handling)
+                        // Right: Ruler
                         Box(
                             modifier = Modifier
                                 .padding(start = 12.dp)
-                                .background(Color(0xFFF5F5F5), RoundedCornerShape(4.dp))
+                                .background(colors.surfaceVariant, RoundedCornerShape(4.dp))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
@@ -1338,7 +965,7 @@ class StarScreen {
                         }
                     }
                     if (index < CosmicRepo.nakshatras.size - 1) {
-                        Divider(color = Color(0xFFEEEEEE))
+                        Divider(color = colors.divider)
                     }
                 }
             }
@@ -1346,7 +973,7 @@ class StarScreen {
     }
 
     @Composable
-    private fun StellarEvolutionList(isHindi: Boolean) {
+    private fun StellarEvolutionList(isHindi: Boolean, colors: StarThemeColors) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             CosmicRepo.stellarObjects.forEach { obj ->
 
@@ -1354,6 +981,7 @@ class StarScreen {
                 when (obj.name.en) {
                     "Nebula" -> NebulaImage()
                     "Protostar" -> ProtoStarImage()
+                    "Main Sequence Star" -> {} // Intentionally skipped image as per original
                     "Red Giant" -> RedGiantImage()
                     "Supernova" -> SuperNovaImage()
                     "Neutron Star" -> NeutronStarImage()
@@ -1361,17 +989,17 @@ class StarScreen {
                     else -> {} // No image for others
                 }
 
-                StellarObjectRow(obj, isHindi)
+                StellarObjectRow(obj, isHindi, colors)
             }
         }
     }
 
     @Composable
-    private fun StellarObjectRow(obj: StellarObjectData, isHindi: Boolean) {
+    private fun StellarObjectRow(obj: StellarObjectData, isHindi: Boolean, colors: StarThemeColors) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = colors.surface),
             elevation = CardDefaults.cardElevation(1.dp),
-            border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
+            border = BorderStroke(1.dp, colors.divider),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(modifier = Modifier.padding(16.dp)) {
@@ -1380,7 +1008,7 @@ class StarScreen {
 
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if(isHindi) obj.name.hi else obj.name.en, color = Color.Black, fontWeight = FontWeight.Bold)
+                        Text(if(isHindi) obj.name.hi else obj.name.en, color = colors.textMain, fontWeight = FontWeight.Bold)
                     }
                     Text(
                         text = obj.type.uppercase(),
@@ -1390,16 +1018,16 @@ class StarScreen {
                         letterSpacing = 1.sp
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(if(isHindi) obj.scientificDesc.hi else obj.scientificDesc.en, color = Color(0xFF424242), fontSize = 12.sp)
+                    Text(if(isHindi) obj.scientificDesc.hi else obj.scientificDesc.en, color = colors.textSecondary, fontSize = 12.sp)
 
                     if (obj.vedicParallel != null) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.Top) {
-                            Text("🕉️ ", fontSize = 10.sp, color = Color(0xFF673AB7))
+                            Text("🕉️ ", fontSize = 10.sp, color = colors.accentPrimary)
                             Column {
                                 Text(
                                     if(isHindi) obj.vedicParallel.hi else obj.vedicParallel.en,
-                                    color = Color(0xFF673AB7),
+                                    color = colors.accentPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -1412,13 +1040,13 @@ class StarScreen {
     }
 
     @Composable
-    private fun PhilosophyGrid(isHindi: Boolean) {
+    private fun PhilosophyGrid(isHindi: Boolean, colors: StarThemeColors) {
         val chunked = CosmicRepo.philosophy.chunked(2)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             chunked.forEach { rowItems ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     rowItems.forEach { item ->
-                        PhilosophyBox(item, Modifier.weight(1f), isHindi)
+                        PhilosophyBox(item, Modifier.weight(1f), isHindi, colors)
                     }
                     if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
                 }
@@ -1427,20 +1055,20 @@ class StarScreen {
     }
 
     @Composable
-    private fun PhilosophyBox(item: PhilosophyPoint, modifier: Modifier, isHindi: Boolean) {
+    private fun PhilosophyBox(item: PhilosophyPoint, modifier: Modifier, isHindi: Boolean, colors: StarThemeColors) {
         Card(
             modifier = modifier.height(180.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = colors.surface),
             elevation = CardDefaults.cardElevation(2.dp),
-            border = BorderStroke(1.dp, Color(0xFFEEEEEE))
+            border = BorderStroke(1.dp, colors.divider)
         ) {
             Column(modifier = Modifier.padding(12.dp).fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFE3F2FD)).padding(8.dp)) {
-                    Icon(item.icon, contentDescription = null, tint = Color(0xFF1976D2))
+                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(colors.surfaceVariant).padding(8.dp)) {
+                    Icon(item.icon, contentDescription = null, tint = colors.accentPrimary)
                 }
 
                 Column {
-                    Text(if(isHindi) item.title.hi else item.title.en, color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text(if(isHindi) item.title.hi else item.title.en, color = colors.textMain, fontWeight = FontWeight.Bold)
                 }
                 Column {
                     Text("🔬 ${item.scienceView}", color = Color(0xFF0097A7), fontSize = 10.sp, lineHeight = 12.sp)
@@ -1452,15 +1080,20 @@ class StarScreen {
     }
 
     @Composable
-    private fun LokaDiagram(isHindi: Boolean) {
+    private fun LokaDiagram(isHindi: Boolean, colors: StarThemeColors) {
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             CosmicRepo.lokas.forEachIndexed { index, loka ->
                 if (index > 0) {
-                    Box(modifier = Modifier.width(2.dp).height(12.dp).background(Color(0xFFBDBDBD)))
+                    Box(modifier = Modifier.width(2.dp).height(12.dp).background(colors.textSecondary.copy(alpha = 0.5f)))
                 }
 
-                val bgColor = if (loka.isUpper) Color(0xFFFFF9C4).copy(alpha = 0.5f + (0.05f * (7 - index).coerceAtLeast(0)))
-                else Color(0xFFD7CCC8).copy(alpha = 0.3f + (0.05f * (index - 6).coerceAtLeast(0)))
+                val isDark = isSystemInDarkTheme()
+                val bgColor = if (isDark) {
+                    if (loka.isUpper) Color(0xFF3A341A).copy(alpha = 0.8f) else Color(0xFF2D2421).copy(alpha = 0.8f)
+                } else {
+                    if (loka.isUpper) Color(0xFFFFF9C4).copy(alpha = 0.5f + (0.05f * (7 - index).coerceAtLeast(0)))
+                    else Color(0xFFD7CCC8).copy(alpha = 0.3f + (0.05f * (index - 6).coerceAtLeast(0)))
+                }
                 val borderColor = if (loka.isUpper) Color(0xFFFBC02D) else Color(0xFF8D6E63)
 
                 Box(
@@ -1475,13 +1108,13 @@ class StarScreen {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = if(isHindi) loka.name.hi else loka.name.en,
-                            color = Color.Black,
+                            color = colors.textMain,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
                         Text(
                             text = if(isHindi) loka.desc.hi else loka.desc.en,
-                            color = Color(0xFF424242),
+                            color = colors.textSecondary,
                             fontSize = 10.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 8.dp)
@@ -1493,21 +1126,21 @@ class StarScreen {
     }
 
     @Composable
-    private fun CosmicTermGridCard(items: List<CosmicTerm>, isHindi: Boolean) {
+    private fun CosmicTermGridCard(items: List<CosmicTerm>, isHindi: Boolean, colors: StarThemeColors) {
         if (items.isEmpty()) {
-            Text("No results found.", color = Color.Gray, modifier = Modifier.padding(12.dp))
+            Text("No results found.", color = colors.textSecondary, modifier = Modifier.padding(12.dp))
             return
         }
 
-        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Color(0xFFEEEEEE))) {
+        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = colors.surface), border = BorderStroke(1.dp, colors.divider)) {
             Column(modifier = Modifier.padding(12.dp)) {
                 items.chunked(2).forEach { rowItems ->
                     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         rowItems.forEach { item ->
-                            Box(modifier = Modifier.weight(1f).background(Color(0xFFFAFAFA), RoundedCornerShape(6.dp)).padding(8.dp)) {
+                            Box(modifier = Modifier.weight(1f).background(colors.surfaceVariant, RoundedCornerShape(6.dp)).padding(8.dp)) {
                                 Column {
-                                    Text(if(isHindi) item.hi else item.en, style = MaterialTheme.typography.bodySmall, color = Color.Black, fontWeight = FontWeight.SemiBold)
-                                    Text(if(isHindi) item.en else item.hi, fontSize = 11.sp, color = Color.Gray)
+                                    Text(if(isHindi) item.hi else item.en, style = MaterialTheme.typography.bodySmall, color = colors.textMain, fontWeight = FontWeight.SemiBold)
+                                    Text(if(isHindi) item.en else item.hi, fontSize = 11.sp, color = colors.textSecondary)
                                 }
                             }
                         }
@@ -1519,15 +1152,15 @@ class StarScreen {
     }
 
     @Composable
-    fun RichDetailCard(data: RichCosmicData, isHindi: Boolean) {
-        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Color(0xFFEEEEEE))) {
+    fun RichDetailCard(data: RichCosmicData, isHindi: Boolean, colors: StarThemeColors) {
+        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = colors.surface), border = BorderStroke(1.dp, colors.divider)) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(if(isHindi) data.titleHi else data.titleEn, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black, lineHeight = 20.sp)
-                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Color(0xFFEEEEEE))
+                Text(if(isHindi) data.titleHi else data.titleEn, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = colors.textMain, lineHeight = 20.sp)
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = colors.divider)
                 data.attributes.forEach { (key, value) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text("$key: ", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = Color.Gray, modifier = Modifier.weight(0.4f))
-                        Text(value, fontSize = 12.sp, color = Color.Black, modifier = Modifier.weight(0.6f))
+                        Text("$key: ", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = colors.textSecondary, modifier = Modifier.weight(0.4f))
+                        Text(value, fontSize = 12.sp, color = colors.textMain, modifier = Modifier.weight(0.6f))
                     }
                 }
             }
@@ -1535,9 +1168,9 @@ class StarScreen {
     }
 
     @Composable
-    private fun LabelValue(label: String, value: String, valueColor: Color = Color.Black) {
+    private fun LabelValue(label: String, value: String, colors: StarThemeColors, valueColor: Color = colors.textMain) {
         Column(modifier = Modifier.padding(vertical = 2.dp)) {
-            Text(label, fontSize = 10.sp, color = Color.Gray)
+            Text(label, fontSize = 10.sp, color = colors.textSecondary)
             Text(value, fontSize = 12.sp, color = valueColor, fontWeight = FontWeight.Medium)
         }
     }

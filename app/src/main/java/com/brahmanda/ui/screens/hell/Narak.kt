@@ -5,9 +5,11 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,12 +18,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.*
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -48,66 +50,115 @@ data class NarakaEntry(
 // 2. THE UI SCREEN
 // ==========================================
 
-// Light/Red Hell Theme Colors
-val PaperWhite = Color(0xFFFAFAFA)      // Main Background
-val SurfaceWhite = Color(0xFFFFFFFF)    // Card Background
-val BloodRed = Color(0xFFB71C1C)        // Primary Accent
-val DarkText = Color(0xFF212121)        // Primary Text
-val GreyText = Color(0xFF757575)        // Secondary Text
-val FireOrange = Color(0xFFFF5722)      // Severity/Icons
-val BorderRed = Color(0xFFFFEBEE)       // Light borders
+data class ThemeColors(
+    val background: Color,
+    val surface: Color,
+    val primaryRed: Color,
+    val textMain: Color,
+    val textSecondary: Color,
+    val fireOrange: Color,
+    val borderLight: Color,
+    val cardTint: Color
+)
+
+@Composable
+fun getNarakThemeColors(): ThemeColors {
+    val isDark = isSystemInDarkTheme()
+    return ThemeColors(
+        background = if (isDark) Color(0xFF121212) else Color(0xFFFAFAFA),
+        surface = if (isDark) Color(0xFF1E1E1E) else Color(0xFFFFFFFF),
+        primaryRed = if (isDark) Color(0xFFEF5350) else Color(0xFFB71C1C),
+        textMain = if (isDark) Color(0xFFEEEEEE) else Color(0xFF212121),
+        textSecondary = if (isDark) Color(0xFFAAAAAA) else Color(0xFF757575),
+        fireOrange = if (isDark) Color(0xFFFF7043) else Color(0xFFFF5722),
+        borderLight = if (isDark) Color(0xFF333333) else Color(0xFFFFEBEE),
+        cardTint = if (isDark) Color(0xFF2C1C1C) else Color(0xFFFEF2F2)
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NarakScreen() {
-    // Navigation State
+    val colors = getNarakThemeColors()
     var selectedNaraka by remember { mutableStateOf<NarakaEntry?>(null) }
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val tabs = listOf("Cosmology & Karma", "Bhāgavata Purāṇa", "Viṣṇu Purāṇa", "Garuda Purāṇa", "Sources")
 
-    // Handle Hardware Back Button
     BackHandler(enabled = selectedNaraka != null) {
         selectedNaraka = null
     }
 
     Scaffold(
-        containerColor = PaperWhite,
+        containerColor = colors.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "The 28 Narakas",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = BloodRed
-                        )
-                        Text(
-                            text = "Garuda Purana • Judgement",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = GreyText
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { if (selectedNaraka != null) selectedNaraka = null }) {
-                        Icon(
-                            imageVector = if (selectedNaraka != null) Icons.Default.ArrowBack else Icons.Default.Gavel,
-                            contentDescription = "Back",
-                            tint = BloodRed
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SurfaceWhite,
-                    titleContentColor = BloodRed
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "Narakas in the Purāṇic Tradition",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.primaryRed
+                            )
+                            Text(
+                                text = "Different texts give different enumerations",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { if (selectedNaraka != null) selectedNaraka = null }) {
+                            Icon(
+                                imageVector = if (selectedNaraka != null) Icons.Default.ArrowBack else Icons.Default.Gavel,
+                                contentDescription = "Back",
+                                tint = colors.primaryRed
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = colors.surface,
+                        titleContentColor = colors.primaryRed
+                    )
                 )
-            )
+
+                if (selectedNaraka == null) {
+                    ScrollableTabRow(
+                        selectedTabIndex = selectedTab,
+                        containerColor = colors.surface,
+                        edgePadding = 16.dp,
+                        indicator = { tabPositions ->
+                            TabRowDefaults.SecondaryIndicator(
+                                Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                                color = colors.primaryRed
+                            )
+                        },
+                        divider = { HorizontalDivider(color = colors.borderLight) }
+                    ) {
+                        tabs.forEachIndexed { index, title ->
+                            Tab(
+                                selected = selectedTab == index,
+                                onClick = { selectedTab = index },
+                                text = {
+                                    Text(
+                                        title,
+                                        fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (selectedTab == index) colors.primaryRed else colors.textSecondary
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
         }
     ) { padding ->
         Box(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(PaperWhite)
+                .background(colors.background)
         ) {
             AnimatedContent(
                 targetState = selectedNaraka,
@@ -116,10 +167,18 @@ fun NarakScreen() {
                     fadeIn() + slideInHorizontally { it } togetherWith fadeOut() + slideOutHorizontally { -it }
                 }
             ) { naraka ->
-                if (naraka == null) {
-                    NarakaList(onItemClick = { selectedNaraka = it })
+                if (naraka != null) {
+                    NarakaDetailView(naraka, colors)
                 } else {
-                    NarakaDetailView(naraka)
+                    Crossfade(targetState = selectedTab, label = "TabTransition") { tab ->
+                        when (tab) {
+                            0 -> CosmologyTab(colors)
+                            1 -> NarakaList(onItemClick = { selectedNaraka = it }, colors = colors)
+                            2 -> VishnuPuranaTab(colors)
+                            3 -> GarudaPuranaTab(colors)
+                            4 -> SourcesTab(colors)
+                        }
+                    }
                 }
             }
         }
@@ -127,35 +186,262 @@ fun NarakScreen() {
 }
 
 @Composable
-fun NarakaList(onItemClick: (NarakaEntry) -> Unit) {
+fun CosmologyTab(colors: ThemeColors) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // --- INTRO CARD ---
         item {
+            ConceptCard(
+                title = "Vedic and Purāṇic Development",
+                icon = Icons.Default.HistoryEdu,
+                colors = colors,
+                content = "Early Vedic literature contains references to post-mortem destinations and punishment, but the elaborate descriptions of Naraka, its divisions, punishments and karmic causes are developed much more fully in later Hindu literature, especially the Purāṇas."
+            )
+        }
+        item {
+            ConceptCard(
+                title = "Yama — Lord/Judge of the Realm of the Dead",
+                icon = Icons.Default.Balance,
+                colors = colors,
+                content = "In Purāṇic literature, Yama is associated with death, judgment and the consequences of actions. The dead person is described as reaching Yama's domain, where the consequences of their deeds are considered and appropriate destinations or punishments are assigned."
+            )
+        }
+        item {
+            ConceptCard(
+                title = "Citragupta",
+                icon = Icons.Default.MenuBook,
+                colors = colors,
+                content = "Purāṇic traditions describe Citragupta as an associate of Yama involved in recording or presenting the deeds of beings for judgment."
+            )
+        }
+        item {
+            ConceptCard(
+                title = "Karma and Naraka",
+                icon = Icons.Default.Autorenew,
+                colors = colors,
+                content = "Naraka is associated with the consequences of sinful or harmful actions. Different texts describe particular Narakas and punishments for particular deeds. The descriptions emphasize moral causation rather than random punishment. Purāṇic texts describe different consequences corresponding to different types and degrees of wrongdoing. The exact association varies between texts."
+            )
+        }
+        item {
+            ConceptCard(
+                title = "Temporary State, Not Eternal",
+                icon = Icons.Default.HourglassEmpty,
+                colors = colors,
+                content = "Naraka is generally presented as a temporary karmic state rather than eternal damnation. After the consequences of karma are experienced, the jīva continues according to the karmic process and may obtain another birth."
+            )
+        }
+        item {
+            ConceptCard(
+                title = "Naraka vs. Pātāla",
+                icon = Icons.Default.Public,
+                colors = colors,
+                content = "Naraka and Pātāla are not simply synonymous. Purāṇic cosmology describes Pātāla as a category of subterranean/lower realms (often inhabited by Nagas, Daityas, etc.), while Naraka refers specifically to realms associated with karmic punishment."
+            )
+        }
+        item {
+            ConceptCard(
+                title = "Vaitaraṇī — वैतरणी",
+                icon = Icons.Default.Waves,
+                colors = colors,
+                content = "A dreadful river associated with Naraka in Purāṇic descriptions. Different texts give different descriptions of its nature and the beings who encounter it."
+            )
+        }
+    }
+}
+
+@Composable
+fun VishnuPuranaTab(colors: ThemeColors) {
+    LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        item {
+            Text(
+                "Viṣṇu Purāṇa (Book II, Chapter VI)",
+                color = colors.primaryRed,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "The Viṣṇu Purāṇa provides a different enumeration of Narakas compared to the Bhāgavata Purāṇa. The principal names mentioned include:",
+                color = colors.textMain,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+
+        val vpNames = listOf(
+            "Raurava", "Śūkara", "Rodha", "Tāla", "Viśasana", "Mahājvāla", "Taptakumbha",
+            "Lavaṇa", "Vimohana", "Rudhirāndha", "Vaitaraṇī", "Krimīśa", "Krimibhojana",
+            "Asipatravana", "Kṛṣṇa", "Lālābhakṣa", "Dāruṇa", "Pūyavāha", "Pāpa", "Vahnijvāla",
+            "Adhośiras", "Sandansa", "Kālasūtra", "Tamas", "Avīci", "Śvabhojana", "Apratiṣṭha", "Avīci (Another)"
+        )
+
+        itemsIndexed(vpNames) { index, name ->
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)), // Very light red
-                border = BorderStroke(1.dp, Color(0xFFEF9A9A)),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                elevation = CardDefaults.cardElevation(0.dp)
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.borderLight),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
             ) {
                 Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(32.dp)
                             .clip(CircleShape)
-                            .background(BloodRed),
+                            .background(colors.cardTint),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Balance, null, tint = Color.White)
+                        Text("${index + 1}", color = colors.primaryRed, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
-                    Spacer(modifier = Modifier.width(16.dp))
+                    Spacer(Modifier.width(16.dp))
+                    Text(name, color = colors.textMain, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun GarudaPuranaTab(colors: ThemeColors) {
+    val journeySteps = listOf(
+        "Death",
+        "Preta state / post-mortem transition",
+        "Journey toward Yama's domain",
+        "Judgment according to karma",
+        "Naraka / other destination",
+        "Experience of karmic result",
+        "Subsequent rebirth"
+    )
+
+    LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        item {
+            Text(
+                "After Death — Garuda Purāṇa Tradition",
+                color = colors.primaryRed,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "The Garuda Purāṇa gives detailed descriptions of the post-mortem journey and Narakas. Note that specific details may vary across different Hindu traditions.",
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(Modifier.height(24.dp))
+        }
+
+        itemsIndexed(journeySteps) { index, step ->
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .size(16.dp)
+                            .clip(CircleShape)
+                            .background(colors.primaryRed)
+                    )
+                    if (index < journeySteps.size - 1) {
+                        Box(
+                            modifier = Modifier
+                                .width(2.dp)
+                                .height(48.dp)
+                                .background(colors.primaryRed.copy(alpha = 0.5f))
+                        )
+                    }
+                }
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    step,
+                    color = colors.textMain,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = -2.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SourcesTab(colors: ThemeColors) {
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.borderLight),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Primary Scriptural Sources", color = colors.primaryRed, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Spacer(Modifier.height(16.dp))
+
+                    SourceItem("Śrīmad Bhāgavata Purāṇa", "5.26 — Explains 28 principal Narakas and their respective karmic punishments.", colors)
+                    SourceItem("Viṣṇu Purāṇa", "Book II, Chapter VI — Provides its own enumeration and description of Narakas.", colors)
+                    SourceItem("Garuda Purāṇa", "Preta Kalpa sections — Details the post-mortem journey and Narakas.", colors)
+                    SourceItem("Agni Purāṇa", "Chapter 371 — Contains descriptions of Naraka and the roles of Yama and Citragupta.", colors)
+                    SourceItem("Śiva Purāṇa", "Includes Naraka descriptions and its own classifications.", colors)
+                    SourceItem("Skanda Purāṇa", "Contains multiple Naraka accounts; some passages explicitly give different numbers and lists.", colors)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SourceItem(title: String, desc: String, colors: ThemeColors) {
+    Column(modifier = Modifier.padding(bottom = 16.dp)) {
+        Text(title, color = colors.textMain, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(desc, color = colors.textSecondary, fontSize = 14.sp)
+    }
+}
+
+@Composable
+fun ConceptCard(title: String, icon: ImageVector, colors: ThemeColors, content: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.borderLight)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(colors.cardTint),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, null, tint = colors.primaryRed)
+                }
+                Spacer(Modifier.width(16.dp))
+                Text(title, color = colors.primaryRed, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(content, color = colors.textMain, lineHeight = 22.sp, fontSize = 14.sp)
+        }
+    }
+}
+
+@Composable
+fun NarakaList(onItemClick: (NarakaEntry) -> Unit, colors: ThemeColors) {
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = colors.cardTint),
+                border = BorderStroke(1.dp, colors.borderLight),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                elevation = CardDefaults.cardElevation(0.dp)
+            ) {
+                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("The Cosmic Court", color = BloodRed, fontWeight = FontWeight.Bold)
+                        Text("28 Narakas", color = colors.primaryRed, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text(
-                            "Karmic Retribution overseen by Yama & Chitragupta.",
-                            color = DarkText,
+                            "According to Śrīmad Bhāgavata Purāṇa (5.26)",
+                            color = colors.textMain,
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -164,75 +450,65 @@ fun NarakaList(onItemClick: (NarakaEntry) -> Unit) {
         }
 
         items(NarakData.allNarakas) { naraka ->
-            NarakaItemCard(naraka, onClick = { onItemClick(naraka) })
+            NarakaItemCard(naraka, colors, onClick = { onItemClick(naraka) })
         }
     }
 }
 
 @Composable
-fun NarakaItemCard(naraka: NarakaEntry, onClick: () -> Unit) {
+fun NarakaItemCard(naraka: NarakaEntry, colors: ThemeColors, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .shadow(4.dp, RoundedCornerShape(12.dp)),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            .shadow(2.dp, RoundedCornerShape(12.dp)),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, BorderRed)
+        border = BorderStroke(1.dp, colors.borderLight)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // ID Badge
             Box(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFFFEBEE)),
+                    .background(colors.cardTint),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "${naraka.id}",
-                    color = BloodRed,
+                    color = colors.primaryRed,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
             }
-
             Spacer(modifier = Modifier.width(16.dp))
-
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = naraka.nameEn,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = DarkText
-                )
-                Text(
-                    text = naraka.nameHi,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = BloodRed
+                    color = colors.textMain
                 )
             }
-
-            // Severity Flame
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.LocalFireDepartment,
                     contentDescription = null,
-                    tint = if(naraka.severity >= 4) FireOrange else Color.Gray.copy(alpha=0.3f),
+                    tint = if(naraka.severity >= 4) colors.fireOrange else Color.Gray.copy(alpha=0.3f),
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.LightGray)
+                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = colors.textSecondary.copy(alpha = 0.5f))
             }
         }
     }
 }
 
 @Composable
-fun NarakaDetailView(naraka: NarakaEntry) {
+fun NarakaDetailView(naraka: NarakaEntry, colors: ThemeColors) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -240,58 +516,54 @@ fun NarakaDetailView(naraka: NarakaEntry) {
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // --- HEADER ---
         Icon(
             imageVector = Icons.Default.WarningAmber,
             contentDescription = null,
             modifier = Modifier.size(64.dp),
-            tint = BloodRed
+            tint = colors.primaryRed
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = naraka.nameEn.uppercase(),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.ExtraBold,
-            color = DarkText,
+            color = colors.textMain,
             textAlign = TextAlign.Center
         )
-        Text(
-            text = naraka.nameHi,
-            style = MaterialTheme.typography.titleLarge,
-            color = BloodRed,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
+        if (naraka.nameHi.isNotEmpty()) {
+            Text(
+                text = naraka.nameHi,
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.primaryRed,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
-
-        // Severity Meter
-        SeverityMeter(naraka.severity)
-
+        SeverityMeter(naraka.severity, colors)
         Spacer(modifier = Modifier.height(24.dp))
 
-        // --- THE VERDICT CARDS ---
-
-        // 1. THE SIN
         DetailedSectionCard(
-            title = "THE SIN (PAAP)",
-            subtitle = "The Cause / कारण",
+            title = "KARMIC CAUSE",
+            subtitle = "The Action (Paap)",
             icon = Icons.Default.Gavel,
             contentEn = naraka.sinEn,
             contentHi = naraka.sinHi,
-            color = DarkText
+            color = colors.textMain,
+            colors = colors
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // 2. THE PUNISHMENT
         DetailedSectionCard(
-            title = "THE PENALTY (DAND)",
-            subtitle = "The Effect / परिणाम",
+            title = "THE CONSEQUENCE",
+            subtitle = "The Reaction (Dand)",
             icon = Icons.Default.LocalFireDepartment,
             contentEn = naraka.punishmentEn,
             contentHi = naraka.punishmentHi,
-            color = BloodRed
+            color = colors.primaryRed,
+            colors = colors
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -299,9 +571,9 @@ fun NarakaDetailView(naraka: NarakaEntry) {
 }
 
 @Composable
-fun SeverityMeter(level: Int) {
+fun SeverityMeter(level: Int, colors: ThemeColors) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("TORTURE SEVERITY", fontSize = 10.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
+        Text("PUNISHMENT SEVERITY", fontSize = 10.sp, color = colors.textSecondary, fontWeight = FontWeight.Bold)
         Row(
             modifier = Modifier.padding(top = 4.dp),
             horizontalArrangement = Arrangement.Center
@@ -310,8 +582,10 @@ fun SeverityMeter(level: Int) {
                 Icon(
                     imageVector = Icons.Filled.LocalFireDepartment,
                     contentDescription = null,
-                    tint = if (index < level) FireOrange else Color.LightGray.copy(alpha = 0.4f),
-                    modifier = Modifier.size(24.dp).padding(horizontal = 2.dp)
+                    tint = if (index < level) colors.fireOrange else colors.textSecondary.copy(alpha = 0.3f),
+                    modifier = Modifier
+                        .size(24.dp)
+                        .padding(horizontal = 2.dp)
                 )
             }
         }
@@ -325,12 +599,16 @@ fun DetailedSectionCard(
     icon: ImageVector,
     contentEn: String,
     contentHi: String,
-    color: Color
+    color: Color,
+    colors: ThemeColors
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().shadow(6.dp, RoundedCornerShape(16.dp)),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        shape = RoundedCornerShape(16.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(4.dp, RoundedCornerShape(16.dp)),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, colors.borderLight)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -346,317 +624,262 @@ fun DetailedSectionCard(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = color)
-                    Text(subtitle, fontSize = 12.sp, color = Color.Gray)
+                    Text(subtitle, fontSize = 12.sp, color = colors.textSecondary)
                 }
             }
 
-            Divider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFEEEEEE))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = colors.borderLight)
 
             Text(
                 text = contentEn,
                 style = MaterialTheme.typography.bodyLarge,
-                color = DarkText,
+                color = colors.textMain,
                 fontWeight = FontWeight.Medium,
                 lineHeight = 22.sp
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = contentHi,
-                style = MaterialTheme.typography.bodyMedium,
-                color = GreyText,
-                lineHeight = 20.sp
-            )
+            if(contentHi.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = contentHi,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                    lineHeight = 20.sp
+                )
+            }
         }
     }
 }
 
 // ==========================================
-// 3. DATA SOURCE
+// 3. DATA SOURCE (Śrīmad Bhāgavata Purāṇa 5.26)
 // ==========================================
 
 object NarakData {
     val allNarakas = listOf(
         NarakaEntry(
-            id = 1,
-            nameEn = "Tāmisra (Darkness)",
-            nameHi = "तामिस्र",
-            sinEn = "1. Stealing another's wealth or jewels.\n2. Kidnapping children or women.\n3. Committing fraud and corruption.\n4. Taking away someone's livelihood.\n5. Greedily acquiring what is not yours.",
-            sinHi = "१. दूसरों का धन या रत्न चोरी करना।\n२. बच्चों या महिलाओं का अपहरण करना।\n३. धोखाधड़ी और भ्रष्टाचार करना।\n४. किसी की आजीविका छीन लेना।\n५. लालच में वह हड़पना जो आपका नहीं है।",
-            punishmentEn = "1. The soul falls into total pitch darkness.\n2. Bound with heavy ropes by Yamadutas.\n3. Beaten continuously until it faints.\n4. Denied any food or water.\n5. Represents the utter loss of freedom.",
-            punishmentHi = "१. आत्मा घोर अंधकार में गिर जाती है।\n२. यमदूतों द्वारा भारी रस्सियों से बांधा जाता है।\n३. बेहोश होने तक लगातार पीटा जाता है।\n४. भोजन या पानी नहीं दिया जाता।\n५. यह स्वतंत्रता के पूर्ण विनाश का प्रतीक है।",
-            severity = 3
+            1, "Tāmisra", "तामिस्र",
+            "Stealing another's wealth, wife, or children.",
+            "दूसरों का धन, पत्नी या बच्चों का अपहरण करना।",
+            "Bound with heavy ropes and cast into pitch darkness. Subjected to severe beating until fainting.",
+            "अंधकार में भारी रस्सियों से बांधकर पीटा जाता है।",
+            4
         ),
         NarakaEntry(
-            id = 2,
-            nameEn = "Andhatāmisra",
-            nameHi = "अंधतामिस्र",
-            sinEn = "1. Deceiving a trusting spouse.\n2. Abandoning helpless parents.\n3. Betraying intimate trust.\n4. Enjoying another's wife/husband.\n5. Leaving dependents to starve.",
-            sinHi = "१. विश्वास करने वाले जीवनसाथी को धोखा देना।\n२. बेसहारा माता-पिता को छोड़ देना।\n३. घनिष्ठ विश्वास का घात करना।\n४. पराई स्त्री/पुरुष का भोग करना।\n५. आश्रितों को भूखा मरने के लिए छोड़ना।",
-            punishmentEn = "1. The soul loses its eyesight completely.\n2. Suffers intense physical agony.\n3. Falls into a deep, unseen pit.\n4. Suffers like a tree cut at the roots.\n5. Symbolizes total ignorance and betrayal.",
-            punishmentHi = "१. आत्मा अपनी आंखों की रोशनी पूरी तरह खो देती है।\n२. तीव्र शारीरिक पीड़ा सहती है।\n३. एक गहरे, अनदेखे गड्ढे में गिरती है।\n४. जड़ से काटे गए पेड़ की तरह तड़पती है।\n५. यह पूर्ण अज्ञान और विश्वासघात का प्रतीक है।",
-            severity = 4
+            2, "Andhatāmisra", "अंधतामिस्र",
+            "Deceiving a trusting person, especially regarding their spouse.",
+            "भरोसा करने वाले को धोखा देना।",
+            "Loses eyesight completely and suffers intense physical agony resembling a tree cut at its roots.",
+            "दृष्टिहीन होकर तीव्र पीड़ा सहता है।",
+            5
         ),
         NarakaEntry(
-            id = 3,
-            nameEn = "Raurava (Fearful)",
-            nameHi = "रौरव",
-            sinEn = "1. Caring only for one's own body.\n2. Harming others to feed oneself.\n3. Extreme selfishness and sadism.\n4. Treating others as objects.\n5. Increasing body fat while others starve.",
-            sinHi = "१. केवल अपने शरीर और स्वार्थ की चिंता करना।\n२. अपना पेट भरने के लिए दूसरों को चोट पहुँचाना।\n३. अत्यधिक स्वार्थ और क्रूरता।\n४. दूसरों को वस्तु समझना।\n५. दूसरों के भूखे रहने पर भी अपना शरीर बढ़ाना।",
-            punishmentEn = "1. Fierce beasts called 'Rurus' appear.\n2. They look like savage serpents.\n3. They bite and torment the sinner.\n4. The pain inflicted returns tenfold.\n5. There is no escape from their jaws.",
-            punishmentHi = "१. 'रुरु' नामक भयंकर जीव प्रकट होते हैं।\n२. वे जंगली सांपों की तरह दिखते हैं।\n३. वे पापी को काटते और सताते हैं।\n४. दिया गया दर्द दस गुना होकर लौटता है।\n५. उनके जबड़ों से बचने का कोई रास्ता नहीं है।",
-            severity = 5
+            3, "Raurava", "रौरव",
+            "Caring only for one's own body and harming other living beings to feed oneself.",
+            "स्वार्थ में दूसरों को कष्ट देकर अपना पोषण करना।",
+            "Fierce beasts called 'Rurus' inflict torment corresponding to the pain the sinner caused others.",
+            "रुरु नामक जीव पापी को भयंकर कष्ट देते हैं।",
+            5
         ),
         NarakaEntry(
-            id = 4,
-            nameEn = "Mahāraurava",
-            nameHi = "महारौरव",
-            sinEn = "1. Destroying others' property maliciously.\n2. Ruining someone's livelihood.\n3. Preventing others from success.\n4. Cruelty towards the helpless.\n5. Burning down homes or farms.",
-            sinHi = "१. द्वेषपूर्ण तरीके से दूसरों की संपत्ति नष्ट करना।\n२. किसी की आजीविका बर्बाद करना।\n३. दूसरों को सफल होने से रोकना।\n४. असहायों के प्रति क्रूरता दिखाना।\n५. घर या खेत जला देना।",
-            punishmentEn = "1. Flesh-eating demons (Kravyadas) attack.\n2. They tear the flesh from the body.\n3. The sinner is eaten alive repeatedly.\n4. Intense heat burns the wounds.\n5. The suffering is endless and severe.",
-            punishmentHi = "१. मांस खाने वाले राक्षस (क्रव्यद) हमला करते हैं।\n२. वे शरीर से मांस नोच लेते हैं।\n३. पापी को बार-बार जिंदा खाया जाता है।\n४. तेज गर्मी घावों को जलाती है।\n५. पीड़ा अनंत और गंभीर होती है।",
-            severity = 5
+            4, "Mahāraurava", "महारौरव",
+            "Extreme selfishness, strictly maintaining one's own body at the expense of others.",
+            "अत्यधिक स्वार्थ, दूसरों की कीमत पर खुद को बचाना।",
+            "Flesh-eating creatures known as Kravyādas continuously attack and tear the flesh.",
+            "क्रव्याद नामक जीव शरीर का मांस नोचते हैं।",
+            5
         ),
         NarakaEntry(
-            id = 5,
-            nameEn = "Kumbhīpāka",
-            nameHi = "कुम्भीपाक",
-            sinEn = "1. Killing innocent animals for pleasure.\n2. Cooking birds or beasts alive.\n3. Hunting for sport rather than need.\n4. Brutal slaughter of livestock.\n5. Eating meat obtained by torture.",
-            sinHi = "१. मजे के लिए निर्दोष जानवरों को मारना।\n२. पक्षियों या जानवरों को जिंदा पकाना।\n३. जरूरत के बजाय खेल के लिए शिकार करना।\n४. पशुओं की निर्मम हत्या करना।\n५. यातना देकर प्राप्त मांस खाना।",
-            punishmentEn = "1. Thrown into large vessels of oil.\n2. The oil is boiled continuously.\n3. Fried like food in a pan.\n4. Duration equals hairs on the killed beast.\n5. Skin burns and peels off repeatedly.",
-            punishmentHi = "१. तेल के बड़े बर्तनों में फेंका जाता है।\n२. तेल को लगातार उबाला जाता है।\n३. कड़ाही में भोजन की तरह तला जाता है।\n४. अवधि मारे गए जानवर के बालों के बराबर होती है।\n५. त्वचा जलती है और बार-बार छिलती है।",
-            severity = 5
+            5, "Kumbhīpāka", "कुम्भीपाक",
+            "Killing innocent animals or birds and cooking them for one's own pleasure.",
+            "निर्दोष जानवरों को मार कर पकाना।",
+            "Boiled continuously in huge vessels of boiling oil for periods corresponding to the animal's hairs.",
+            "उबलते हुए तेल के बड़े बर्तनों में पकाया जाता है।",
+            5
         ),
         NarakaEntry(
-            id = 6,
-            nameEn = "Kālasūtra",
-            nameHi = "कालसूत्र",
-            sinEn = "1. Disrespecting parents and elders.\n2. Betraying the principles of Dharma.\n3. Misusing religious positions for gain.\n4. Insulting spiritual teachers.\n5. Neglecting duties towards family.",
-            sinHi = "१. माता-पिता और बुजुर्गों का अपमान करना।\n२. धर्म के सिद्धांतों के साथ विश्वासघात करना।\n३. लाभ के लिए धार्मिक पदों का दुरुपयोग करना।\n४. आध्यात्मिक गुरुओं का अपमान करना।\n५. परिवार के प्रति कर्तव्यों की उपेक्षा करना।",
-            punishmentEn = "1. Made to run on burning copper sheets.\n2. The sun burns scorchingly from above.\n3. Fire burns from below the feet.\n4. There is no shade or rest.\n5. The body dries up from heat.",
-            punishmentHi = "१. जलते हुए तांबे की चादरों पर दौड़ाया जाता है।\n२. ऊपर से सूरज झुलसाने वाली गर्मी देता है।\n३. पैरों के नीचे से आग जलती है।\n४. कोई छाया या आराम नहीं मिलता।\n५. गर्मी से शरीर सूख जाता है।",
-            severity = 3
+            6, "Kālasūtra", "कालसूत्र",
+            "Disrespecting parents, elders, or betraying spiritual duties.",
+            "माता-पिता या गुरुओं का अनादर करना।",
+            "Placed on scorching copper sheets heated by fire below and the blazing sun above.",
+            "तपते तांबे की चादर पर रखा जाता है।",
+            4
         ),
         NarakaEntry(
-            id = 7,
-            nameEn = "Asipatravana",
-            nameHi = "असिपत्रवन",
-            sinEn = "1. Giving false witness in court.\n2. Deviating from the path of Vedas.\n3. Committing injustice as a judge.\n4. Spreading false doctrines.\n5. Betraying a sacred oath.",
-            sinHi = "१. अदालत में झूठी गवाही देना।\n२. वेदों के मार्ग से भटकना।\n३. न्यायाधीश के रूप में अन्याय करना।\n४. झूठे सिद्धांतों का प्रचार करना।\n५. पवित्र शपथ का उल्लंघन करना।",
-            punishmentEn = "1. Chased through a sharp forest.\n2. Leaves are like sharp swords.\n3. Body is cut with every step.\n4. Dogs chase and bite the sinner.\n5. Wounds bleed continuously.",
-            punishmentHi = "१. एक नुकीले जंगल में दौड़ाया जाता है।\n२. पत्ते तेज तलवारों की तरह होते हैं।\n३. हर कदम पर शरीर कटता है।\n४. कुत्ते पापी का पीछा करते और काटते हैं।\n५. घावों से लगातार खून बहता है।",
-            severity = 4
+            7, "Asi-patravana", "असिपत्रवन",
+            "Deviating from accepted religious duties and spreading false doctrines.",
+            "धार्मिक कर्तव्यों से भटकना।",
+            "Chased through a forest with leaves like sharp swords, resulting in continuous cuts.",
+            "तलवार जैसे पत्तों वाले जंगल में दौड़ाया जाता है।",
+            4
         ),
         NarakaEntry(
-            id = 8,
-            nameEn = "Sūkaramukha",
-            nameHi = "सूकरमुख",
-            sinEn = "1. Rulers who oppress their subjects.\n2. Punishing the innocent unjustly.\n3. Abusing administrative power.\n4. Ignoring the pleas of the poor.\n5. Ruling by fear and terror.",
-            sinHi = "१. शासक जो अपनी प्रजा पर अत्याचार करते हैं।\n२. निर्दोषों को अन्यायपूर्ण तरीके से दंडित करना।\n३. प्रशासनिक शक्ति का दुरुपयोग करना।\n४. गरीबों की विनती को नजरअंदाज करना।\n५. डर और आतंक से शासन करना।",
-            punishmentEn = "1. Crushed continuously in a machine.\n2. Flattened like sugarcane juice.\n3. Screams in agony under pressure.\n4. Beaten by clubs simultaneously.\n5. Reversal of role: oppressor becomes victim.",
-            punishmentHi = "१. मशीन में लगातार कुचला जाता है।\n२. गन्ने के रस की तरह चपटा किया जाता है।\n३. दबाव में दर्द से चिल्लाता है।\n४. एक साथ लाठियों से पीटा जाता है।\n५. भूमिका उलट जाती है: अत्याचारी पीड़ित बन जाता है।",
-            severity = 4
+            8, "Sūkaramukha", "सूकरमुख",
+            "Oppressive rulers or judges who punish the innocent unjustly.",
+            "निर्दोषों को अन्यायपूर्ण सजा देने वाले शासक।",
+            "Crushed continuously like sugarcane in a machine.",
+            "गन्ने की तरह मशीन में कुचला जाता है।",
+            4
         ),
         NarakaEntry(
-            id = 9,
-            nameEn = "Andhakūpa",
-            nameHi = "अंधकूप",
-            sinEn = "1. Maliciously killing insects or bugs.\n2. Harming defenseless creatures.\n3. Treachery against friends.\n4. Refusing to help the sick.\n5. Cruelty to pets or stray animals.",
-            sinHi = "१. कीड़े-मकोड़ों को द्वेषपूर्ण तरीके से मारना।\n२. रक्षाहीन जीवों को नुकसान पहुँचाना।\n३. मित्रों के साथ विश्वासघात करना।\n४. बीमारों की मदद करने से इनकार करना।\n५. पालतू या आवारा जानवरों के प्रति क्रूरता।",
-            punishmentEn = "1. Thrown into a deep, dark well.\n2. Well is filled with lions and snakes.\n3. Scorpions and bugs bite incessantly.\n4. No light and no escape.\n5. Constant fear of the unseen.",
-            punishmentHi = "१. एक गहरे, अंधेरे कुएं में फेंका जाता है।\n२. कुआं शेरों और सांपों से भरा होता है।\n३. बिच्छू और कीड़े लगातार काटते हैं।\n४. न रोशनी है और न ही भागने का रास्ता।\n५. अनदेखे का लगातार डर बना रहता है।",
-            severity = 3
+            9, "Andhakūpa", "अंधकूप",
+            "Maliciously harming defenseless creatures or insects.",
+            "रक्षाहीन जीवों को नुकसान पहुंचाना।",
+            "Thrown into a dark well filled with beasts, snakes, and biting insects.",
+            "जानवरों और सांपों से भरे अंधेरे कुएं में फेंका जाता है।",
+            3
         ),
         NarakaEntry(
-            id = 10,
-            nameEn = "Krimiśa",
-            nameHi = "कृमिश",
-            sinEn = "1. Using harsh and abusive language.\n2. Causing mental trauma to others.\n3. Spreading hatred through speech.\n4. Slandering good people.\n5. Taking credit for others' work.",
-            sinHi = "१. कठोर और अपमानजनक भाषा का प्रयोग करना।\n२. दूसरों को मानसिक आघात पहुँचाना।\n३. वाणी के माध्यम से नफरत फैलाना।\n४. अच्छे लोगों की निंदा करना।\n५. दूसरों के काम का श्रेय लेना।",
-            punishmentEn = "1. Thrown into a pit full of worms.\n2. Worms enter the body openings.\n3. They eat the body from within.\n4. The sinner cannot brush them off.\n5. Symbolizes the rot of bad speech.",
-            punishmentHi = "१. कीड़ों से भरे गड्ढे में फेंक दिया जाता है।\n२. कीड़े शरीर के छिद्रों में प्रवेश करते हैं।\n३. वे शरीर को अंदर से खाते हैं।\n४. पापी उन्हें झाड़ नहीं सकता।\n५. यह बुरी वाणी की सड़न का प्रतीक है।",
-            severity = 2
+            10, "Kṛmibhojana / Kṛmibhakṣa", "कृमिभोजन",
+            "Eating food without sharing it with guests or offering it respectfully.",
+            "अतिथियों के साथ भोजन साझा न करना।",
+            "Thrown into a lake of filth where they are transformed into worms and eat each other.",
+            "गंदगी की झील में कीड़ों द्वारा खाया जाता है।",
+            2
         ),
         NarakaEntry(
-            id = 11,
-            nameEn = "Krimibhojana",
-            nameHi = "कृमिभोजन",
-            sinEn = "1. Eating without sharing with guests.\n2. Gluttony and selfishness in food.\n3. Letting others starve while eating.\n4. Stealing food from the hungry.\n5. Eating before offering to God.",
-            sinHi = "१. मेहमानों के साथ भोजन साझा किए बिना खाना।\n२. खाने में पेटूपन और स्वार्थ दिखाना।\n३. खाते समय दूसरों को भूखा रखना।\n४. भूखे का खाना चुराना।\n५. भगवान को भोग लगाने से पहले खाना।",
-            punishmentEn = "1. Reborn as a worm in filth.\n2. Swims in a lake of excreta.\n3. Forced to eat other worms.\n4. Consumes vomit and decay.\n5. Perpetual hunger and disgust.",
-            punishmentHi = "१. गंदगी में कीड़े के रूप में पुनर्जन्म।\n२. मलमूत्र की झील में तैरता है।\n३. अन्य कीड़ों को खाने के लिए मजबूर।\n४. उल्टी और सड़ी हुई चीजें खाता है।\n५. निरंतर भूख और घृणा।",
-            severity = 2
+            11, "Saṁdamaśa", "संदंश",
+            "Stealing property or gold from those in need.",
+            "जरूरतमंदों से संपत्ति या सोना चुराना।",
+            "Skin and flesh are torn away repeatedly using red-hot iron tongs.",
+            "लाल-गर्म लोहे के चिमटे से मांस नोचा जाता है।",
+            4
         ),
         NarakaEntry(
-            id = 12,
-            nameEn = "Śālmalī",
-            nameHi = "शाल्मली",
-            sinEn = "1. Committing adultery (men or women).\n2. Cheating on one's lawful partner.\n3. Pretending to be spiritual while sinning.\n4. Breaking marriage vows.\n5. Lustful behavior towards others.",
-            sinHi = "१. व्यभिचार करना (पुरुष या महिला)।\n२. अपने वैध साथी को धोखा देना।\n३. पाप करते हुए आध्यात्मिक होने का नाटक करना।\n४. विवाह के वचनों को तोड़ना।\n५. दूसरों के प्रति कामुक व्यवहार।",
-            punishmentEn = "1. Forced to embrace hot iron statues.\n2. The statue burns the skin.\n3. Whipped by thorny branches.\n4. The thorns tear the flesh.\n5. Beaten by Yamadutas for lust.",
-            punishmentHi = "१. लाल-गर्म लोहे की मूर्तियों को गले लगाने को मजबूर।\n२. मूर्ति त्वचा को जला देती है।\n३. कांटेदार शाखाओं से पीटा जाता है।\n४. कांटे मांस को फाड़ देते हैं।\n५. कामुकता के लिए यमदूतों द्वारा पिटाई।",
-            severity = 4
+            12, "Taptasūrmi", "तप्तसूर्मि",
+            "Engaging in illicit intercourse.",
+            "अवैध संबंधों में शामिल होना।",
+            "Forced to embrace a red-hot iron statue shaped like a human.",
+            "तपती हुई लोहे की मूर्ति को गले लगाने के लिए मजबूर।",
+            4
         ),
         NarakaEntry(
-            id = 13,
-            nameEn = "Vaitaraṇī",
-            nameHi = "वैतरणी",
-            sinEn = "1. Hoarding wealth without charity.\n2. Abusing official power/position.\n3. Denying help to the needy.\n4. Exploiting the poor for riches.\n5. Extreme attachment to money.",
-            sinHi = "१. बिना दान दिए धन जमा करना।\n२. आधिकारिक शक्ति/पद का दुरुपयोग करना।\n३. जरूरतमंदों को मदद देने से इनकार करना।\n४. धन के लिए गरीबों का शोषण करना।\n५. पैसे के प्रति अत्यधिक मोह।",
-            punishmentEn = "1. Drowning in a river of filth.\n2. Filled with blood, pus, and hair.\n3. Crocodiles and birds attack.\n4. Burning heat from the river.\n5. Cannot swim, cannot die.",
-            punishmentHi = "१. गंदगी की नदी में डूबना।\n२. खून, मवाद और बालों से भरी हुई।\n३. मगरमच्छ और पक्षी हमला करते हैं।\n४. नदी से जलती हुई गर्मी।\n५. न तैर सकते हैं, न मर सकते हैं।",
-            severity = 5
+            13, "Vajrakaṇṭaka-śālmalī", "वज्रकंटक-शाल्मली",
+            "Engaging in unnatural or purely lustful acts.",
+            "कामुकता और अनैतिक कार्य।",
+            "Forced to embrace a silk-cotton tree with thorns as hard as thunderbolts.",
+            "वज्र जैसे कांटों वाले पेड़ को गले लगाना।",
+            4
         ),
         NarakaEntry(
-            id = 14,
-            nameEn = "Pūyoda",
-            nameHi = "पूयोद",
-            sinEn = "1. Living an unclean and filthy life.\n2. Hypocrisy and shamelessness.\n3. Disrespecting body's sanctity.\n4. Maintaining bad hygiene willfully.\n5. Engaging in foul habits.",
-            sinHi = "१. अपवित्र और गंदा जीवन जीना।\n२. पाखंड और बेशर्मी।\n३. शरीर की पवित्रता का अनादर करना।\n४. जानबूझकर गंदगी में रहना।\n५. गंदी आदतों में लिप्त होना।",
-            punishmentEn = "1. Thrown into an ocean of pus.\n2. Surrounded by mucus and spit.\n3. Forced to eat the filth.\n4. Nausea and suffocation.\n5. Stones thrown from the banks.",
-            punishmentHi = "१. मवाद के समुद्र में फेंका जाता है।\n२. बलगम और थूक से घिरा हुआ।\n३. गंदगी खाने को मजबूर।\n४. मतली और घुटन।\n५. किनारों से पत्थर फेंके जाते हैं।",
-            severity = 2
+            14, "Vaitaraṇī", "वैतरणी",
+            "Abusing power or hoarding wealth without charity.",
+            "शक्ति का दुरुपयोग या बिना दान धन जमा करना।",
+            "Drowning in a terrifying river filled with blood, pus, and ferocious aquatic creatures.",
+            "खून और मवाद से भरी खौफनाक नदी में डूबना।",
+            5
         ),
         NarakaEntry(
-            id = 15,
-            nameEn = "Prāṇarodha",
-            nameHi = "प्राणरोध",
-            sinEn = "1. Hunting animals for sport.\n2. Killing just for the thrill.\n3. Inflicting pain unnecessarily.\n4. Trapping animals cruelly.\n5. Disrespecting life forms.",
-            sinHi = "१. खेल के लिए जानवरों का शिकार करना।\n२. केवल रोमांच के लिए मारना।\n३. अनावश्यक दर्द देना।\n४. जानवरों को क्रूरता से फंसाना।\n५. जीवन के रूपों का अनादर करना।",
-            punishmentEn = "1. The soul becomes the target.\n2. Yamadutas shoot arrows at it.\n3. Pierced by thousands of arrows.\n4. Cannot run or hide.\n5. Reliving the fear of the prey.",
-            punishmentHi = "१. आत्मा स्वयं निशाना बन जाती है।\n२. यमदूत उस पर तीर चलाते हैं।\n३. हजारों तीरों से छेदा जाता है।\n४. न भाग सकते हैं, न छिप सकते हैं।\n५. शिकार के डर को फिर से जीना।",
-            severity = 3
+            15, "Pūyoda", "पूयोद",
+            "Living an impure life devoid of cleanliness or rules.",
+            "अशुद्ध और नियमों के बिना जीवन जीना।",
+            "Thrown into an ocean of pus, excrement, and bodily fluids, forced to consume it.",
+            "मवाद और गंदगी के समुद्र में फेंक कर वही खिलाया जाता है।",
+            2
         ),
         NarakaEntry(
-            id = 16,
-            nameEn = "Viśasana (Slaughter)",
-            nameHi = "विशसन",
-            sinEn = "1. Manufacturing weapons for criminals.\n2. Profiting from unjust wars.\n3. Killing animals for rituals not sanctioned.\n4. Enjoying the slaughter of others.\n5. Selling tools of torture.",
-            sinHi = "१. अपराधियों के लिए हथियार बनाना।\n२. अन्यायपूर्ण युद्धों से लाभ कमाना।\n३. बिना विधि के अनुष्ठानों में जानवरों को मारना।\n४. दूसरों की हत्या का आनंद लेना।\n५. यातना के उपकरण बेचना।",
-            punishmentEn = "1. Whipped continuously with leather straps.\n2. Body is cut into pieces.\n3. Limbs are severed and regrown.\n4. Bound to a pillar and slashed.\n5. Pain is excruciating but death denies relief.",
-            punishmentHi = "१. चमड़े के पट्टों से लगातार कोड़े मारे जाते हैं।\n२. शरीर के टुकड़े-टुकड़े कर दिए जाते हैं।\n३. अंग कटते हैं और फिर से उग आते हैं।\n४. खंभे से बांधकर चीरा जाता है।\n५. दर्द असहनीय होता है पर मृत्यु नहीं आती।",
-            severity = 4
+            16, "Prāṇarodha", "प्राणरोध",
+            "Hunting and killing animals purely for sport.",
+            "खेल के लिए जानवरों का शिकार करना।",
+            "Subjected to being the target, continuously pierced by arrows.",
+            "तीरों से लगातार छेदा जाता है।",
+            3
         ),
         NarakaEntry(
-            id = 17,
-            nameEn = "Lālābhakṣa",
-            nameHi = "लालाभक्ष",
-            sinEn = "1. Coercing a spouse for unnatural acts.\n2. Lust without love or Dharma.\n3. Treating partners merely as objects.\n4. Sexual perversion and violence.\n5. Forcing intimacy against will.",
-            sinHi = "१. जीवनसाथी को अप्राकृतिक कार्यों के लिए मजबूर करना।\n२. प्रेम या धर्म के बिना केवल कामवासना।\n३. भागीदारों को केवल वस्तु समझना।\n४. यौन विकृति और हिंसा।\n५. इच्छा के विरुद्ध संबंध बनाना।",
-            punishmentEn = "1. Floating in a river of semen.\n2. Forced to drink saliva and fluids.\n3. Overwhelmed by shame and disgust.\n4. Cannot vomit or escape.\n5. The fluid burns the throat like acid.",
-            punishmentHi = "१. वीर्य की नदी में तैरना पड़ता है।\n२. लार और शारीरिक तरल पीने को मजबूर।\n३. शर्म और घृणा से भरा हुआ।\n४. न उल्टी कर सकते हैं, न भाग सकते हैं।\n५. यह तरल गले को तेजाब की तरह जलाता है।",
-            severity = 3
+            17, "Viśasana", "विशसन",
+            "Profiting from unnecessary slaughter or pretending to perform sacrifice.",
+            "पाखंडी अनुष्ठानों में हत्या करना।",
+            "Whipped continuously and cut into pieces.",
+            "कोड़े मार कर टुकड़े-टुकड़े किया जाता है।",
+            4
         ),
         NarakaEntry(
-            id = 18,
-            nameEn = "Sārameyādana",
-            nameHi = "सारमेयादन",
-            sinEn = "1. Poisoning food or water sources.\n2. Setting fire to houses or villages.\n3. Looting the vulnerable during chaos.\n4. Massacring innocent people.\n5. Treacherous destruction of property.",
-            sinHi = "१. भोजन या पानी के स्रोतों में जहर मिलाना।\n२. घरों या गांवों में आग लगाना।\n३. अराजकता के दौरान कमजोरों को लूटना।\n४. निर्दोष लोगों का नरसंहार करना।\n५. संपत्ति का विनाश करना।",
-            punishmentEn = "1. 720 ferocious dogs attack.\n2. They are the sons of Sarama.\n3. They tear the flesh from bone.\n4. The sinner runs but cannot hide.\n5. The dogs have teeth harder than steel.",
-            punishmentHi = "१. ७२० खूंखार कुत्ते हमला करते हैं।\n२. वे सरमा के पुत्र माने जाते हैं।\n३. वे हड्डियों से मांस नोच लेते हैं।\n४. पापी भागता है पर छिप नहीं सकता।\n५. कुत्तों के दांत स्टील से भी सख्त होते हैं।",
-            severity = 5
+            18, "Lālābhakṣa", "लालाभक्ष",
+            "Coercing others into unnatural acts out of extreme lust.",
+            "अत्यधिक कामवासना में मजबूर करना।",
+            "Forced to float in a river of semen and saliva, consuming the filth.",
+            "वीर्य और लार की नदी में तैरने और पीने को मजबूर।",
+            3
         ),
         NarakaEntry(
-            id = 19,
-            nameEn = "Avīci (Hopeless)",
-            nameHi = "अवीचि",
-            sinEn = "1. Lying under a sacred oath.\n2. Performing false charity for fame.\n3. Hypocrisy in business or life.\n4. Cheating those who trust you.\n5. Bearing false witness against innocents.",
-            sinHi = "१. पवित्र शपथ लेकर झूठ बोलना।\n२. प्रसिद्धि के लिए झूठा दान करना।\n३. व्यापार या जीवन में पाखंड।\n४. भरोसा करने वालों को धोखा देना।\n५. निर्दोषों के खिलाफ झूठी गवाही देना।",
-            punishmentEn = "1. Thrown from a high mountain peak.\n2. Body shatters on rocks below.\n3. Consciousness remains fully intact.\n4. Dust enters eyes and lungs.\n5. The fall repeats for eternity.",
-            punishmentHi = "१. ऊंचे पहाड़ की चोटी से फेंका जाता है।\n२. नीचे चट्टानों पर शरीर चकनाचूर हो जाता है।\n३. चेतना पूरी तरह बनी रहती है।\n४. धूल आंखों और फेफड़ों में भर जाती है।\n५. यह गिरना अनंत काल तक चलता है।",
-            severity = 5
+            19, "Sārameyādana", "सारमेयादन",
+            "Massacring innocents or destroying communities.",
+            "निर्दोषों का नरसंहार या विनाश करना।",
+            "Attacked and torn apart by 720 ferocious dogs, the sons of Saramā.",
+            "सरमा के ७२० खूंखार कुत्तों द्वारा नोचा जाना।",
+            5
         ),
         NarakaEntry(
-            id = 20,
-            nameEn = "Ayahpāna",
-            nameHi = "अयःपान",
-            sinEn = "1. Addiction to alcohol or drugs.\n2. Losing control of senses willfully.\n3. Neglecting duties due to intoxication.\n4. Forcing others to drink alcohol.\n5. Brahmins or leaders consuming liquor.",
-            sinHi = "१. शराब या नशीली दवाओं की लत।\n२. जानबूझकर इंद्रियों का नियंत्रण खोना।\n३. नशे के कारण कर्तव्यों की उपेक्षा।\n४. दूसरों को शराब पीने के लिए मजबूर करना।\n५. ब्राह्मणों या नेताओं द्वारा मदिरापान।",
-            punishmentEn = "1. Yamadutas bring molten iron.\n2. It is forced into the mouth.\n3. It burns the tongue and throat.\n4. The stomach bursts open from heat.\n5. The pain is internal and external.",
-            punishmentHi = "१. यमदूत पिघला हुआ लोहा लाते हैं।\n२. इसे जबरदस्ती मुंह में डाला जाता है।\n३. यह जीभ और गले को जला देता है।\n४. गर्मी से पेट फट जाता है।\n५. दर्द आंतरिक और बाहरी दोनों होता है।",
-            severity = 4
+            20, "Avīci", "अवीचि",
+            "Giving false witness, lying under oath, or deceiving in trade.",
+            "झूठी गवाही या शपथ तोड़ना।",
+            "Thrown continuously from a high mountain onto rocks where waves of stone shatter them.",
+            "पहाड़ की चोटी से चट्टानों पर फेंका जाना।",
+            4
         ),
         NarakaEntry(
-            id = 21,
-            nameEn = "Kṣārakardama",
-            nameHi = "क्षारकर्दम",
-            sinEn = "1. Extreme arrogance (Ahankara).\n2. Insulting guests or saints.\n3. Disrespecting those worthy of honor.\n4. Thinking oneself superior to all.\n5. Rudeness to the pious.",
-            sinHi = "१. अत्यधिक अहंकार (घमंड)।\n२. अतिथियों या संतों का अपमान करना।\n३. सम्मान के योग्य लोगों का अनादर।\n४. खुद को सबसे श्रेष्ठ समझना।\n५. धार्मिक लोगों के प्रति असभ्यता।",
-            punishmentEn = "1. Hung upside down by the feet.\n2. Head dragged in alkaline mud.\n3. The mud burns skin like acid.\n4. Skin dissolves slowly.\n5. Constant humiliation and pain.",
-            punishmentHi = "१. पैरों से उल्टा लटकाया जाता है।\n२. सिर को क्षारीय कीचड़ में घसीटा जाता है।\n३. कीचड़ त्वचा को तेजाब की तरह जलाता है।\n४. त्वचा धीरे-धीरे गल जाती है।\n५. निरंतर अपमान और पीड़ा।",
-            severity = 3
+            21, "Ayahpāna", "अयःपान",
+            "Drinking intoxicants despite taking religious vows against it.",
+            "मदिरापान करना (विशेषकर व्रत लेने के बाद)।",
+            "Forced to drink molten iron which burns the internal organs.",
+            "पिघला हुआ लोहा पीने के लिए मजबूर किया जाता है।",
+            4
         ),
         NarakaEntry(
-            id = 22,
-            nameEn = "Rakṣogaṇa-bhojana",
-            nameHi = "रक्षोगण-भोजन",
-            sinEn = "1. Performing human sacrifice.\n2. Cannibalism (eating human flesh).\n3. Murdering for dark rituals.\n4. Tampering with nature's laws.\n5. Worshipping dark entities via violence.",
-            sinHi = "१. नरबलि (मानव बलिदान) देना।\n२. नरभक्षण (मानव मांस खाना)।\n३. काले अनुष्ठानों के लिए हत्या करना।\n४. प्रकृति के नियमों से खिलवाड़।\n५. हिंसा के माध्यम से बुरी शक्तियों की पूजा।",
-            punishmentEn = "1. Surrounded by Rakshasas (demons).\n2. They cut the sinner like vegetables.\n3. The sinner is cooked and eaten.\n4. They scream while being chewed.\n5. The cycle of death repeats.",
-            punishmentHi = "१. राक्षसों द्वारा घेरा जाता है।\n२. वे पापी को सब्जियों की तरह काटते हैं।\n३. पापी को पकाया और खाया जाता है।\n४. चबाए जाते समय वे चिल्लाते हैं।\n५. मृत्यु का चक्र दोहराता रहता है।",
-            severity = 5
+            22, "Kṣārakardama", "क्षारकर्दम",
+            "Displaying arrogance and disrespecting those worthy of honor.",
+            "सम्माननीय लोगों का अपमान और घमंड।",
+            "Dragged upside down through alkaline, burning mud.",
+            "क्षारीय और जलते कीचड़ में उल्टा घसीटा जाता है।",
+            3
         ),
         NarakaEntry(
-            id = 23,
-            nameEn = "Śūlaprota",
-            nameHi = "शूलप्रोत",
-            sinEn = "1. Betraying someone who trusts you.\n2. Plotting against a friend.\n3. Political treachery and deceit.\n4. Stabbing someone in the back.\n5. Using deceit to kill innocent.",
-            sinHi = "१. भरोसा करने वाले को धोखा देना।\n२. मित्र के विरुद्ध षड्यंत्र रचना।\n३. राजनीतिक विश्वासघात और छल।\n४. पीठ में छुरा घोंपना।\n५. निर्दोष को मारने के लिए छल का प्रयोग।",
-            punishmentEn = "1. Impaled on a sharp trident (Shula).\n2. Lifted high into the air.\n3. Birds peck at the eyes.\n4. Intense thirst and hunger.\n5. The spear pierces vital organs.",
-            punishmentHi = "१. एक तेज त्रिशूल (शूल) पर टांगा जाता है।\n२. हवा में ऊंचा उठाया जाता है।\n३. पक्षी आंखों में चोंच मारते हैं।\n४. तीव्र प्यास और भूख लगती है।\n५. भाला महत्वपूर्ण अंगों को छेदता है।",
-            severity = 4
+            23, "Rakṣogaṇa-bhojana", "रक्षोगण-भोजन",
+            "Performing human sacrifice or engaging in cannibalism.",
+            "मानव बलि या नरभक्षण।",
+            "Surrounded by Rakshasas who slice and eat the sinner alive.",
+            "राक्षसों द्वारा काटा और जिंदा खाया जाता है।",
+            5
         ),
         NarakaEntry(
-            id = 24,
-            nameEn = "Dandaśūka",
-            nameHi = "दंदशूक",
-            sinEn = "1. Cruelty towards others like a snake.\n2. Harming people with poisonous words.\n3. Sadistic oppression of the weak.\n4. Venomous behavior and anger.\n5. Striking others without provocation.",
-            sinHi = "१. सांप की तरह दूसरों के प्रति क्रूरता।\n२. जहरीले शब्दों से लोगों को चोट पहुँचाना।\n३. कमजोरों का दुखद उत्पीड़न।\n४. जहरीला व्यवहार और क्रोध।\n५. बिना उकसावे के दूसरों को मारना।",
-            punishmentEn = "1. Thrown into a pit of snakes.\n2. Snakes have 5 or 7 heads.\n3. They swallow the sinner alive.\n4. Digestion inside the snake burns.\n5. Crushed by massive coils.",
-            punishmentHi = "१. सांपों के गड्ढे में फेंका जाता है।\n२. सांपों के ५ या ७ सिर होते हैं।\n३. वे पापी को जिंदा निगल जाते हैं।\n४. सांप के अंदर पाचन से जलन होती है।\n५. भारी कुंडली में कुचला जाता है।",
-            severity = 5
+            24, "Śūlaprota", "शूलप्रोत",
+            "Betraying a trusting person or causing treachery.",
+            "भरोसा करने वाले को धोखा देना।",
+            "Impaled on sharp tridents and pecked at by terrifying birds.",
+            "तेज त्रिशूलों पर टांग कर पक्षियों द्वारा नोचा जाना।",
+            4
         ),
         NarakaEntry(
-            id = 25,
-            nameEn = "Avata-nirodhana",
-            nameHi = "अवट-निरोधन",
-            sinEn = "1. Imprisoning people in dark rooms.\n2. Kidnapping and solitary confinement.\n3. Suffocating others intentionally.\n4. Blocking ventilation or air.\n5. Cruelty to prisoners of war.",
-            sinHi = "१. लोगों को अंधेरे कमरों में कैद करना।\n२. अपहरण और एकांत कारावास।\n३. जानबूझकर दूसरों का दम घोंटना।\n४. हवा या वेंटिलेशन को रोकना।\n५. युद्धबंदियों के प्रति क्रूरता।",
-            punishmentEn = "1. Thrown into a deep, dark hole.\n2. Filled with poisonous smoke.\n3. Constant coughing and choking.\n4. Eyes burn from the toxic fumes.\n5. Total darkness and suffocation.",
-            punishmentHi = "१. एक गहरे, अंधेरे छेद में फेंका जाता है।\n२. जहरीले धुएं से भरा हुआ।\n३. लगातार खांसी और दम घुटता है।\n४. जहरीले धुएं से आंखें जलती हैं।\n५. पूर्ण अंधकार और घुटन।",
-            severity = 3
+            25, "Dandasūka", "दंदशूक",
+            "Being cruel, oppressive, and inflicting suffering like a venomous snake.",
+            "सांप की तरह दूसरों को दुख देना।",
+            "Swallowed alive by massive serpents with multiple heads.",
+            "विशाल सांपों द्वारा जिंदा निगल लिया जाना।",
+            5
         ),
         NarakaEntry(
-            id = 26,
-            nameEn = "Paryāvartana",
-            nameHi = "पर्यावर्तन",
-            sinEn = "1. Turning away a hungry guest.\n2. Eating while a guest waits outside.\n3. Insulting the spirit of hospitality.\n4. Being cruel to visitors.\n5. Gluttony while refusing to share.",
-            sinHi = "१. भूखे मेहमान को वापस लौटाना।\n२. मेहमान के इंतजार करते समय खाना।\n३. आतिथ्य की भावना का अपमान करना।\n४. आगंतुकों के प्रति क्रूर होना।\n५. साझा करने से इनकार करते हुए पेटूपन।",
-            punishmentEn = "1. Eyes are pecked out by crows.\n2. Vultures tear at the face.\n3. Constant hunger pangs.\n4. Food is visible but unreachable.\n5. Piercing pain in the eye sockets.",
-            punishmentHi = "१. कौवे आंखें निकाल लेते हैं।\n२. गिद्ध चेहरे को नोचते हैं।\n३. लगातार भूख की पीड़ा।\n४. भोजन दिखता है पर पहुंच से दूर होता है।\n५. आंखों के गड्ढों में चुभने वाला दर्द।",
-            severity = 2
+            26, "Avaṭa-nirodhana", "अवट-निरोधन",
+            "Imprisoning living beings in dark confinement.",
+            "जीवों को अंधेरे में कैद करना।",
+            "Thrown into a deep, dark hole filled with poisonous smoke.",
+            "जहरीले धुएं से भरे गहरे, अंधेरे गड्ढे में फेंकना।",
+            3
         ),
         NarakaEntry(
-            id = 27,
-            nameEn = "Sūcīmukha",
-            nameHi = "सूचीमुख",
-            sinEn = "1. Extreme miserliness (greed).\n2. Refusing to spend on family needs.\n3. Hoarding money suspiciously.\n4. Breaking financial trust.\n5. Being stingy with necessary charity.",
-            sinHi = "१. अत्यधिक कंजूसी (लालच)।\n२. परिवार की जरूरतों पर खर्च न करना।\n३. संदिग्ध रूप से पैसा जमा करना।\n४. वित्तीय विश्वास को तोड़ना।\n५. आवश्यक दान में कंजूसी करना।",
-            punishmentEn = "1. Body stitched with threads.\n2. Giant needles pierce the skin.\n3. Sewn like a piece of cloth.\n4. Every prick causes agony.\n5. Fingers are pierced with needles.",
-            punishmentHi = "१. शरीर को धागों से सिला जाता है।\n२. विशाल सुइयां त्वचा को छेदती हैं।\n३. कपड़े के टुकड़े की तरह सिला जाता है।\n४. हर चुभन पीड़ा देती है।\n५. उंगलियों को सुइयों से छेदा जाता है।",
-            severity = 3
+            27, "Paryāvartana", "पर्यावर्तन",
+            "Denying hospitality and angrily turning away guests.",
+            "मेहमानों का आतिथ्य न करना।",
+            "Eyes and flesh pecked mercilessly by crows and vultures.",
+            "कौवों और गिद्धों द्वारा बेरहमी से आंखें और मांस नोचा जाना।",
+            3
         ),
         NarakaEntry(
-            id = 28,
-            nameEn = "Bhramaṇa",
-            nameHi = "भ्रमण",
-            sinEn = "1. Creating confusion in society.\n2. Spreading misinformation and chaos.\n3. Mental manipulation of others.\n4. Making people wander aimlessly.\n5. Distracting others from Dharma.",
-            sinHi = "१. समाज में भ्रम पैदा करना।\n२. गलत सूचना और अराजकता फैलाना।\n३. दूसरों का मानसिक हेरफेर।\n४. लोगों को लक्ष्यहीन भटकाना।\n५. दूसरों को धर्म से विमुख करना।",
-            punishmentEn = "1. Bound to a spinning wheel.\n2. Spun at high speeds continuously.\n3. Extreme dizziness and nausea.\n4. Vomiting continuously from motion.\n5. Thrown off and bound again.",
-            punishmentHi = "१. एक घूमने वाले पहिये से बांधा जाता है।\n२. लगातार तेज गति से घुमाया जाता है।\n३. अत्यधिक चक्कर और मतली।\n४. गति के कारण लगातार उल्टी।\n५. फेंक दिया जाता है और फिर बांधा जाता है।",
-            severity = 3
+            28, "Sūcīmukha", "सूचीमुख",
+            "Extreme miserliness, hoarding wealth without spending on basic needs.",
+            "अत्यधिक कंजूसी, धन जमा करना।",
+            "The body is pierced and stitched all over with giant thread-like needles.",
+            "पूरे शरीर को विशाल सुइयों से छेदा और सिला जाता है।",
+            3
         )
     )
 }

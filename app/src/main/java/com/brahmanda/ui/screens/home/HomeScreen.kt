@@ -30,12 +30,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.brahmanda.R
 import com.brahmanda.ads.InterstitialAdManager
 import com.brahmanda.navigation.AppRoute
-import com.brahmanda.ui.viewmodel.HomeViewModel
 
 data class ScreenCard(
     val title: String,
@@ -53,21 +51,22 @@ data class SacredVerse(
 
 @Composable
 fun HomeScreen(
-    navController: NavController,
-    viewModel: HomeViewModel = hiltViewModel()
+    navController: NavController
 ) {
-    val name by viewModel.userName.collectAsState()
+    val name = "Seeker"
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
 
     val bluePinkGradient = Brush.horizontalGradient(
         listOf(Color(0xFFFFD6E0), Color(0xFFD6ECFF))
     )
+
     LaunchedEffect(Unit) {
         activity?.let {
             InterstitialAdManager.loadAd(it)
         }
     }
+
     // ✅ NO SCAFFOLD: We only provide the content. BrahmandaMainApp handles the UI shell.
     LazyColumn(
         modifier = Modifier
@@ -107,6 +106,7 @@ fun HomeScreen(
                 letterSpacing = 1.sp
             )
         }
+
         items(appScreens) { card ->
             Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                 GradientNavigationCard(
@@ -143,11 +143,13 @@ fun HomeScreen(
         }
     }
 }
+
 private val appScreens = listOf(
     ScreenCard("33 Koti Devatas", "३३ कोटि देवता", "Vasus • Rudras • Adityas • Ashvins", AppRoute.WORSHIP),
-    ScreenCard("Brahmanda (Universe)", "ब्रह्मांड", "Stars • Navagrahas • Black Holes", AppRoute.STAR_SCREEN),
+    ScreenCard("Brahmanda (Universe)", "ब्रह्मांड", "Stars • Galaxies • Black Holes", AppRoute.STAR_SCREEN),
     ScreenCard("Deva, Asur & Danava", "देव, असुर और दानव", "Divine & Demonic Lineages", AppRoute.DEVA_SUR_DANAVA),
     ScreenCard("Dhyāna & Yogic Science", "ध्यान और योग विज्ञान", "Meditation • Indriyas • Chakras", AppRoute.DHYAN),
+    ScreenCard("Earth (History)", "पृथ्वी का वैज्ञानिक इतिहास", "Big Bang • Evolution • Future", AppRoute.EARTH),
     ScreenCard("Kalpa", "कल्प (ब्रह्मा का दिन)", "The Cosmic Day", AppRoute.KALPA),
     ScreenCard("Loka", "१४ लोक", "14 Planes of Existence", AppRoute.LOKA),
     ScreenCard("Lord Brahma", "भगवान ब्रह्मा", "The Creator", AppRoute.BRAHMA_DEV),
@@ -158,14 +160,16 @@ private val appScreens = listOf(
     ScreenCard("Manvantara", "मन्वन्तर", "Kings Of Each 72 Kalpa", AppRoute.MANVANTARA),
     ScreenCard("Naraka Loka", "नरक लोक", "The 28 Hells", AppRoute.NARAKA_LOKA),
     ScreenCard("Om", "ॐ (परम सत्य)", "Mahavishnu • Sadashiva • Multiverse", AppRoute.ETERNAL_GOD),
-    ScreenCard("Patal Loka", "पाताल लोक", "The 7 Netherworlds", AppRoute.PATAL_LOKA),
+    ScreenCard("Patal Loka", "पाताल लोक", "The 7 Subterranean Worlds", AppRoute.PATAL_LOKA),
     ScreenCard("Philosophy & Wisdom", "दर्शन और ज्ञान", "1000 Questions on Eternal Truths", AppRoute.QUIZ),
+    ScreenCard("Planets & Navagraha", "ग्रह और नवग्रह", "Solar System • 9 Cosmic Influencers", AppRoute.PLANETS),
     ScreenCard("Sanatan Books", "सनातन ग्रंथ", "Vedas • Puranas • Upanishads", AppRoute.SANATAN_BOOKS),
     ScreenCard("Sanatan Counting", "सनातन गणना", "Kalpa, Yuga, Varsa Metrics", AppRoute.HINDI_COUNTING),
     ScreenCard("Srishti (Creation)", "सृष्टि (रचना)", "The Cosmic Timeline", AppRoute.CREATION),
     ScreenCard("Swarga Loka", "स्वर्ग लोक", "10 Heavens & 14 Indras", AppRoute.SWARGA_LOKA),
     ScreenCard("Who Is God", "ईश्वर कौन है", "Mahadev • Adi-Shakti • Vishnu • Brahma", AppRoute.GOD_SCREEN)
-)
+).sortedBy { it.title } // Sorts the list alphabetically for neat UI rendering
+
 private val dailyWisdomShloka = listOf(
     SacredVerse(
         sanskrit = "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।\nमा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि॥",
@@ -250,7 +254,12 @@ fun BannerCard(resId: Int, contentDesc: String) {
 
 @Composable
 fun ShlokaCard(shloka: SacredVerse, modifier: Modifier = Modifier) {
-    Card(modifier = modifier, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD)), elevation = CardDefaults.cardElevation(4.dp)) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD)),
+        elevation = CardDefaults.cardElevation(4.dp)
+    ) {
         Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text = shloka.sanskrit, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1565C0), textAlign = TextAlign.Center, lineHeight = 28.sp, modifier = Modifier.fillMaxWidth())
             HorizontalDivider(color = Color(0xFF90CAF9), thickness = 1.dp, modifier = Modifier.padding(vertical = 12.dp))
@@ -271,7 +280,6 @@ fun ProfessionalGreetingHeader(userName: String) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Namaste,", color = Color(0xFFE65100), fontWeight = FontWeight.SemiBold)
-                    // Changed from "Seeker" to "Divine Soul"
                     Text(text = if (userName.isNotBlank()) userName else "Divine Soul", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFFBF360C))
                     Text("Discover the eternal truth of Sanatan Dharma.", color = Color(0xFF5D4037), fontSize = 14.sp)
                 }
