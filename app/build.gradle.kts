@@ -15,7 +15,7 @@ android {
         applicationId = "com.brahmanda"
         minSdk = 26
         targetSdk = 36
-        versionCode =54
+        versionCode =55
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -43,9 +43,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-
-            // Further optimization: Uses a more aggressive R8 engine
-            signingConfig = signingConfigs.getByName("debug") // Replace with your release config
         }
     }
 
